@@ -40,6 +40,14 @@ function textBox(ls) {
   const F = FONTS[a.font];
   return { lh, x: a.a === 'l' ? a.x : a.a === 'c' ? a.x - w / 2 : a.x - w, y: a.y - (F.cx ? lh * .72 : lh * .8), w, h: lh * ls.length };
 }
+/* Al Word, un quadre que no ajusta les línies (wrap="none") no respecta l'alineació: desplaça el text i, si té dues línies centrades, el treu fora de la casella.
+   Per això hi van quadres que sí que les ajusten, com els de les caselles, amb prou marge perquè cap línia no es parteixi: tot l'ample del fons on són, o una mica més que el text. */
+function wideBox(ls, pg) {
+  const t = textBox(ls), a = ls[0].a, my = t.y + t.h / 2, ax = a === 'l' ? t.x : a === 'r' ? t.x + t.w : t.x + t.w / 2, need = t.w * 1.15 + 2;
+  const f = pg.els.filter(e => e.k === 'r' && e.h > t.h && e.x <= ax + .01 && e.x + e.w >= ax - .01 && e.y <= my && e.y + e.h >= my).sort((p, q) => p.w * p.h - q.w * q.h)[0] || { x: 0, w: pg.W };
+  const L = ax - f.x, R = f.x + f.w - ax, w = a === 'c' ? Math.min(2 * Math.min(ax, pg.W - ax), Math.max(need, 2 * Math.min(L, R))) : Math.min(a === 'l' ? pg.W - ax : ax, Math.max(need, Math.min(a === 'l' ? R : L, t.w * 1.5 + 5)));
+  return { ...t, x: a === 'l' ? ax : a === 'r' ? ax - w : ax - w / 2, w, h: t.h + .5 };
+}
 const geom = e => { const r = Math.min(e.r || 0, e.w / 2, e.h / 2); return r > .05 ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${Math.round(r / Math.min(e.w, e.h) * 100000)}"/></a:avLst></a:prstGeom>` : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'; };
 const fillLn = e => `<a:solidFill><a:srgbClr val="${HX(e.f)}"/></a:solidFill>` + (e.s ? `<a:ln w="${EMU(e.sw)}"><a:solidFill><a:srgbClr val="${HX(e.s)}"/></a:solidFill></a:ln>` : '<a:ln><a:noFill/></a:ln>');
 const xfrm = (e, tag = 'a:xfrm', flip = '') => `<${tag}${flip}><a:off x="${EMU(e.x)}" y="${EMU(e.y)}"/><a:ext cx="${EMU(e.w)}" cy="${EMU(e.h)}"/></${tag}>`;
@@ -142,7 +150,7 @@ async function makeDOCX(doc, pages, onStep, signal) {
   const para = (ls, lh) => { const r = isRTL(ls[0]); return `<w:p><w:pPr>${r ? '<w:bidi/>' : ''}<w:spacing w:before="0" w:after="0" w:line="${tw(lh)}" w:lineRule="exact"/><w:jc w:val="${(r ? { l: 'right', c: 'center', r: 'left' } : { l: 'left', c: 'center', r: 'right' })[ls[0].a]}"/></w:pPr>${ls.map((l, i) => `<w:r>${rpr(l)}${i ? '<w:br/>' : ''}<w:t xml:space="preserve">${esc(l.t)}</w:t></w:r>`).join('')}</w:p>`; };
   const EMPTY = `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/><w:rPr><w:rFonts w:ascii="${FONTS[HF].n}" w:hAnsi="${FONTS[HF].n}"/><w:sz w:val="28"/></w:rPr></w:pPr></w:p>`;
   // noAutofit: la forma no canvia mai de mida, encara que el contingut no hi càpiga
-  const box = (p, l, t, anchor, wrap = 'square') => `<wps:txbx><w:txbxContent>${p}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="${wrap}" lIns="${l}" tIns="${t}" rIns="${l}" bIns="0" anchor="${anchor}" anchorCtr="0" vertOverflow="clip" horzOverflow="clip"><a:noAutofit/></wps:bodyPr>`;
+  const box = (p, l, t, anchor) => `<wps:txbx><w:txbxContent>${p}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="${l}" tIns="${t}" rIns="${l}" bIns="0" anchor="${anchor}" anchorCtr="0" vertOverflow="clip" horzOverflow="clip"><a:noAutofit/></wps:bodyPr>`;
   const rect = (e, x, y) => ({ ...e, x: e.x - x, y: e.y - y });
   const wsp = (e, inner, tx, nv) => `<wps:wsp>${nv ? `<wps:cNvPr id="${++id}" name="${esc(nv)}"/>` : ''}<wps:cNvSpPr/><wps:spPr>${xfrm(e)}${inner}</wps:spPr>${tx}</wps:wsp>`;
   const pic = (e, alt) => { const m = M.by.get(JSON.stringify(e.src)); if (!m) return null; const { box: b, crop } = placeImg(e, m); return { b, xml: (x, y) => `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${++id}" name="Pictograma ${id}" descr="${esc(alt || '')}"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rel.get(m)}"/>${crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr>${xfrm(rect(b, x, y), 'a:xfrm', e.src.fl ? ' flipH="1"' : '')}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` }; };
@@ -155,7 +163,7 @@ async function makeDOCX(doc, pages, onStep, signal) {
   const plain = '<wps:bodyPr/>';
   const bodyX = pages.map((pg, n) => {
     const o = blocks(pg).map(b => {
-      if (b.lines) { const t = textBox(b.lines); return anchor(t, 'Text', SH, wsp({ ...t, x: 0, y: 0 }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln>', box(para(b.lines, t.lh), 0, 0, 't', 'none')).replace('<wps:cNvSpPr/>', '<wps:cNvSpPr txBox="1"/>')); }
+      if (b.lines) { const t = wideBox(b.lines, pg); return anchor(t, 'Text', SH, wsp({ ...t, x: 0, y: 0 }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln>', box(para(b.lines, t.lh), 0, 0, 't')).replace('<wps:cNvSpPr/>', '<wps:cNvSpPr txBox="1"/>')); }
       if (b.el && b.el.k === 'i') { const p = pic(b.el, b.el.alt); return p ? anchor(p.b, b.el.alt || 'Imatge', PC, p.xml(p.b.x, p.b.y)) : ''; }
       if (b.el) { const e = b.el; return anchor(e, e.slot ? EB : 'Fons', SH, wsp({ ...e, x: 0, y: 0 }, geom(e) + fillLn(e), e.slot ? box(EMPTY, 36000, 36000, 'ctr') : plain)); }
       const tile = b.els[0], ts = tileTexts(tile, b.els), { x, y } = tile;
