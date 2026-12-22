@@ -336,8 +336,7 @@ function panel() {
 const IC = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function head() {
   const dark = tema() === 'fosc';
-  $('.top').innerHTML = `<div class="brand"><img class="b-utac" src="img/utac-blanc.webp" alt="UTAC" width="640" height="367" decoding="sync"><img class="b-gc" src="img/generador-cace-blanc.svg" alt="Generador CACE" width="1870" height="676" decoding="sync"><img class="b-sim" src="img/simbol.svg" alt="Generador CACE" width="676" height="676" decoding="sync"></div>
-  <button class="ver" data-act="info" aria-haspopup="dialog" aria-label="${verText()}" title="${verText()}">v${NUM}</button>
+  $('.top').innerHTML = `<div class="brand"><img class="b-utac" src="img/utac-blanc.webp" alt="UTAC" width="640" height="367" decoding="sync"><img class="b-gc" src="img/generador-cace-blanc.svg" alt="Generador CACE" width="1870" height="676" decoding="sync"><img class="b-sim" src="img/simbol.svg" alt="Generador CACE" width="676" height="676" decoding="sync"><button class="ver" data-act="info" aria-haspopup="dialog" aria-label="${verText()}" title="${verText()}">v${NUM}</button></div>
   <button class="bt" id="fm" data-act="menu" aria-haspopup="menu" aria-expanded="false">${L('Fitxer', 'Archivo')}</button>
   <label class="name"><span class="vh">${L('Nom del document', 'Nombre del documento')}</span><input id="name" maxlength="70" autocomplete="off" placeholder="${L('Sense nom', 'Sin nombre')}" value="${esc(doc ? doc.name : '')}"></label>
   <span id="saved" role="status"></span><span class="grow"></span>
