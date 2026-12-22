@@ -1,0 +1,18 @@
+{
+  "name": "Generador CACE",
+  "short_name": "Generador CACE",
+  "description": "Llibres de comunicació en paper i taulers d’Asterics AAC amb el vocabulari CACE i els pictogrames d’ARASAAC",
+  "lang": "ca",
+  "id": "/generadorCACE/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#144F5B",
+  "theme_color": "#144F5B",
+  "icons": [
+    { "src": "img/icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "img/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

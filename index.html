@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ca" data-tema="clar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generador CACE</title>
+<meta name="claude:search" content="Generador de llibres de comunicació amb el vocabulari CACE i pictogrames ARASAAC, en català, castellà i 30 idiomes més: PDF, PowerPoint, Word i Asterics AAC.">
+<meta name="theme-color" content="#144F5B">
+<link rel="icon" href="img/favicon.ico" sizes="any">
+<link rel="icon" href="img/icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Crea llibres de comunicació en paper i taulers d’Asterics AAC amb el vocabulari CACE de la UTAC i els pictogrames d’ARASAAC.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Generador CACE">
+<meta property="og:description" content="Crea llibres de comunicació en paper i taulers d’Asterics AAC amb el vocabulari CACE de la UTAC i els pictogrames d’ARASAAC.">
+<meta property="og:url" content="https://utacub.github.io/generadorCACE/">
+<meta property="og:image" content="https://utacub.github.io/generadorCACE/img/portada-social.png">
+<meta property="og:locale" content="ca_ES">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="asterics.css">
+</head>
+<body>
+<header class="top"></header>
+<div id="nova" role="status" hidden></div>
+<nav class="sw" aria-label="Vista"></nav>
+<div id="menu" role="menu" hidden></div>
+<div class="main">
+  <aside id="side">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panel" role="tabpanel" tabindex="-1"></div>
+  </aside>
+  <main id="work">
+    <div id="vt" role="tablist"></div>
+    <div class="bar">
+      <select id="goto"></select>
+      <div class="find"><input type="search" id="find" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fr"><div id="fr" role="listbox" hidden></div></div>
+      <span id="count"></span><div id="abar"></div><span class="grow"></span>
+      <button class="ic" data-act="zoom" data-d="-1"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="ic" data-act="zoom" data-d="1"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <div id="resume" hidden></div>
+    <div id="pages"></div>
+    <div id="ast"></div>
+  </main>
+</div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" hidden multiple>
+<input type="file" id="json" accept=".cace,.json,application/json" hidden>
+<script src="data/base.js"></script>
+<script src="js/langs.js"></script>
+<script src="js/model.js"></script>
+<script src="js/pictos.js"></script>
+<script src="js/render.js"></script>
+<script src="js/office.js"></script>
+<script src="js/asterics.js"></script>
+<script src="js/asterics-view.js"></script>
+<script src="js/info.js"></script>
+<script src="js/install.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

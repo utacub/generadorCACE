@@ -1,0 +1,5 @@
+# Els fitxers es publiquen tal com són: ni canvis de final de línia ni comparacions de les dades.
+* -text
+data/** linguist-generated -diff
+fonts/** linguist-generated -diff
+lib/** linguist-vendored -diff

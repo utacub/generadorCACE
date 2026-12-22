@@ -1,0 +1,54 @@
+Generador CACE
+
+Al web: https://utacub.github.io/generadorCACE/
+Des d'aquesta carpeta: obre index.html amb Chrome, Edge, Firefox o Safari. No cal instal·lar res i no cal connexió. La carpeta s'ha de mantenir sencera.
+
+Instal·lar-la des del web i fer-la servir sense connexió
+Amb Chrome o Edge, el botó «Instal·la», a dalt a la dreta, la instal·la com una app més, amb la seva icona i la seva finestra. A l'iPad, a l'iPhone i al Safari del Mac, el mateix botó explica com fer-ho des del menú del navegador.
+Abans d'instal·lar-la es tria què es vol tenir sense connexió: només l'app, amb tot el vocabulari CACE i tots els idiomes, o també tots els pictogrames d'ARASAAC, en color, en línia negra o tots dos.
+Fitxer > Ús sense connexió permet canviar-ho més endavant. També serveix per als navegadors que no poden instal·lar apps, com el Firefox.
+Sense connexió funciona tot, també l'exportació. Només cal internet per baixar els pictogrames en alta resolució i per a «Busca a arasaac.org».
+Quan hi ha una versió nova, l'app la baixa de fons i avisa. Només baixa el que ha canviat.
+
+Documents
+L'app s'obre sempre amb un document nou sense nom. Fitxer > Desa crea un fitxer .cace, que porta a dins el format, les paraules i les imatges teves.
+Fitxer > Obre obre un fitxer .cace, també els de la primera versió (.json). Fitxer > Importa categories afegeix al document obert categories d'un altre fitxer.
+El navegador també guarda els últims documents (Fitxer > Documents recents), però la còpia segura és el fitxer .cace.
+Les imatges que hi afegeixes es redueixen soles: com a màxim fan la mida d'una pàgina A6 a 300 punts per polzada.
+
+Vocabulari i categories
+A Format > Categories del CACE es tria entre 20 i 15 categories. Un document nou surt amb 20. Les paraules són exactament les mateixes: la versió de 15 ajunta categories senceres de la de 20, i cada una comença en una fila nova.
+Atributs i sensacions ajunta Atributs, Color, forma i mida, i Sensacions i sentiments. Llocs i espai ajunta Llocs i Espai. Objectes hi suma Aparells i mobles i els jocs. Activitats i festes hi suma els esports. Aquesta última divisió, la de Jocs i esports, segueix el document «CACE 15 categories agrupades, Català 4x5» de la UTAC (2018).
+Es pot canviar d'una versió a l'altra en qualsevol moment, al paper i a Asterics AAC, sense perdre els canvis que s'hagin fet a les paraules.
+
+Idiomes
+L'app és en català i en castellà. El llibre pot anar en un d'aquests dos idiomes o en dos idiomes alhora, amb 30 llengües més per triar.
+L'àrab i el xinès s'han refet paraula per paraula mirant cada pictograma (22 de desembre de 2026). La resta de traduccions s'han generat automàticament. Cap no l'ha revisat encara una persona que parli l'idioma. Cal revisar-les abans de fer servir el llibre: Format > Revisa les traduccions.
+En wòlof, fula, mandinga i amazic hi falten paraules, que surten en blanc en lloc d'inventar-les.
+
+Pictogrames
+Cada paraula porta el pictograma triat per la UTAC el 22 de desembre de 2026. Els documents desats abans es posen al dia en obrir-los, tret de les caselles que s'havien canviat a mà.
+Els pictogrames poden anar en color o només amb la línia negra i el fons blanc: tot el vocabulari (Format > Pictogrames), una categoria sencera (Vocabulari, dins de la categoria) o una sola casella (clicant-la). L'opció d'una casella passa per davant de la de la categoria, i la de la categoria, per davant de la general. Triar-ne una de general la posa a tot arreu.
+Els dibuixos en línia negra són els oficials d'ARASAAC. Hi ha els de tota la biblioteca, també per a les paraules noves. Una vintena de dibuixos del CACE i 56 de la resta no tenen aquesta versió: en aquests, l'app treu la línia del dibuix en color. Els noms dels colors es queden sempre en color, perquè sense quedarien buits. Les imatges pròpies passen a grisos.
+
+Caselles i blancs
+Cada casella es pot arrossegar a qualsevol lloc de la seva categoria, també a una zona en blanc: s'hi queda i el lloc d'on ve també queda en blanc. Si es deixa a sobre d'una altra, les següents s'aparten fins al primer blanc.
+Un blanc es treu clicant-lo (Treu el blanc i avança les següents). A Vocabulari, dins de cada categoria, el botó «Treu els blancs» els treu tots.
+
+Asterics AAC
+La pestanya «Asterics AAC», al costat de «Paper», mostra els taulers tal com quedaran a l'aplicació Asterics AAC. S'hi pot triar CACE (4 files per 8 columnes) o CACE ST-G (6 per 9), canviar la graella, fer-la en escacs, canviar les paraules del nucli i provar la barra de frase.
+Exporta > Asterics AAC crea un fitxer .grd. Dins d'Asterics AAC: Gestionar taulers > Més > Restaurar còpia de seguretat. Restaurar esborra els taulers que hi hagi en aquell usuari. Per conservar-los, tria «Afegir a un que ja existeix» abans d'exportar.
+La carpeta «Idiomes» de l'inici canvia l'idioma de tots els taulers. Hi ha els 30 idiomes del vocabulari que Asterics AAC admet (tots menys l'amazic i el mandinga), i a la pestanya «Asterics AAC» > Format es tria quins hi surten. En wòlof i fula, les paraules que falten surten en l'idioma principal. Perquè un idioma soni, el dispositiu n'ha de tenir una veu.
+Als taulers, les caselles també es poden deixar en qualsevol lloc. Aquests blancs són independents dels del llibre, si no es marca «Respecta els grups i els blancs del llibre».
+Quan una categoria té més d'una pàgina, totes porten el botó «Més», i el de l'última torna a la primera.
+Les caselles ocultes hi surten com a ocultes. Els pictogrames d'ARASAAC s'enllacen: la primera vegada cal connexió.
+
+Crèdits i llicències
+El botó d'informació, a dalt a la dreta, explica què és el CACE i porta els crèdits sencers, les llicències i com citar-ho.
+Codi de l'aplicació: GNU GPL 3.0 o posterior (fitxer LICENSE).
+Pictogrames: Sergio Palao. Origen: ARASAAC (https://arasaac.org). Llicència: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Propietat: Govern d'Aragó (Espanya).
+Vocabulari CACE i traduccions: UTAC, CC BY-NC-SA 4.0. Els llibres i els taulers que es creen amb l'app porten els pictogrames d'ARASAAC i tenen la mateixa llicència.
+Totes les pàgines que genera l'app porten el crèdit al peu, i el llibre acaba amb una pàgina de crèdits que no es pot treure.
+Els logotips del Generador CACE, la UTAC, la Universitat de Barcelona, la Fundació Bosch i Gimpera i la Generalitat de Catalunya (carpeta img) pertanyen a les seves institucions i no s'inclouen en aquestes llicències.
+Lletres Manrope, Andika, Atkinson Hyperlegible, Liberation Sans i Noto Sans (àrab, devanagari, gurmukhi, bengalí, georgià, armeni i xinès): SIL Open Font License.
+Programari: pdf-lib, fontkit (amb un petit canvi, indicat al fitxer) i regenerator-runtime, amb llicència MIT.
