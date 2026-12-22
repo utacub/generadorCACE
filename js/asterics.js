@@ -1,8 +1,8 @@
 /* Exportació a Asterics AAC (.grd): taulers del CACE i del CACE ST-G a partir del vocabulari del document.
    boards(doc) dona els taulers casella per casella; la vista els dibuixa i toGrd els escriu, de manera que sempre coincideixen. */
 'use strict';
-/* ast: format · n…: CACE · g…: CACE ST-G (gK, columnes del nucli) · …M i …S: escacs · aGr: grups i blancs del llibre · aKb, aMo: teclat i monogràfics · aOwn: imatges pròpies · aT: tots els idiomes traduïts · aL: els triats, si no hi van tots */
-Object.assign(DEFAULTS, { ast: 'normal', nC: 8, nR: 4, nM: 'ple', nS: 0, gC: 9, gR: 6, gK: 5, gM: 'ple', gS: 0, aGr: 0, aKb: 1, aMo: 1, aOwn: 1, aT: 1, aL: '', aHow: 'new' });
+/* ast: format · n…: CACE · g…: CACE ST-G (gK, columnes del nucli) · …M i …S: escacs · aGr: grups i blancs del llibre · aKb, aMo: teclat i monogràfics · aOwn: imatges pròpies · aT: tots els idiomes traduïts · aL: els triats, si no hi van tots (en un document nou, català, castellà i anglès) */
+Object.assign(DEFAULTS, { ast: 'normal', nC: 8, nR: 4, nM: 'ple', nS: 0, gC: 9, gR: 6, gK: 5, gM: 'ple', gS: 0, aGr: 0, aKb: 1, aMo: 1, aOwn: 1, aT: 0, aL: 'ca es en', aHow: 'new' });
 const ALIM = { nC: [3, 12], nR: [2, 10], gC: [4, 14], gR: [3, 10], gK: [1, 8] };
 /* Asterics AAC treballa amb una llista tancada d'idiomes: el tarifit i el mandinga no hi són. */
 const NOAST = ['ber', 'mnk'];

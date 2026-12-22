@@ -9,6 +9,7 @@ on:
 jobs:
   web:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -17,9 +18,9 @@ jobs:
         with: { node-version: 22 }
       - run: node eines/munta.mjs _site
       - name: Prova
+        env: { PLAYWRIGHT: playwright-core, CHROMIUM: /usr/bin/google-chrome } # el Chrome que ja porta la màquina: no cal baixar-ne cap
         run: |
-          npm install --no-save --no-package-lock playwright@1.66.1
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-package-lock playwright-core@1.66.1
           node proves/pwa.mjs
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
