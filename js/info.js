@@ -1,7 +1,9 @@
 /* Botó d'informació: què és l'app, què és el CACE, institucions, eines, llicències i referències.
    Segueix la finestra de CACE Imatges (github.com/utacub/cace_imgs), adaptada al Generador. */
 'use strict';
-const VERSION = '2026-12-22', REPO = 'https://github.com/utacub/generadorCACE', APP = 'https://utacub.github.io/generadorCACE/'; // codi font i adreça de l'app
+const NUM = '1.3', VERSION = '2026-12-22', // número i data de la versió: es canvien cada cop que es publica
+  REPO = 'https://github.com/utacub/generadorCACE', APP = 'https://utacub.github.io/generadorCACE/'; // codi font i adreça de l'app
+const verText = () => `${L('Versió', 'Versión')} ${NUM} (${new Date(VERSION + 'T12:00').toLocaleDateString(UI, { dateStyle: 'long' })})`;
 function infoHTML() {
   const dark = tema() === 'fosc' ? '-blanc' : ''; // logotips amb lletra blanca sobre el fons fosc
   const a = (url, text = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
@@ -49,6 +51,6 @@ function infoHTML() {
 <p class="in-cite"><strong>${L('Si s’han modificat', 'Si se han modificado')}</strong><br>${L('Afegeix-hi al final: «Canvis: [p. ex., pictogrames girats i text traduït]».', 'Añade al final: «Cambios: [p. ej., pictogramas girados y texto traducido]».')}</p>
 <h3>${L('Referències', 'Referencias')}</h3>
 ${refs.map(([t, url]) => `<p class="in-ref">${esc(t)} ${a(url, url)}</p>`).join('')}
-<p class="mut">UTAC · Generador CACE · ${L('Versió del', 'Versión del')} ${new Date(VERSION + 'T12:00').toLocaleDateString(UI, { dateStyle: 'long' })}</p>
+<p class="mut">UTAC · Generador CACE · ${verText()}</p>
 </div>`;
 }

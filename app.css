@@ -16,6 +16,7 @@ p{margin:0 0 10px}.mut{color:var(--mut);font-size:13px}.grow{flex:1}
 .brand{display:flex;align-items:center;gap:8px;flex:none}.brand img,.in-logo img{width:auto;display:block}
 /* --u: alçada de tots dos logotips; el dibuix del Generador fa 524 de les 676 unitats del seu fitxer (el símbol, 516) i la resta és marge */
 .brand{--u:42px}.b-utac{height:var(--u)}.b-gc{height:calc(var(--u)*1.29);margin:calc(var(--u)*-.145) 0}.b-sim{height:calc(var(--u)*1.31);margin:calc(var(--u)*-.155) 0 calc(var(--u)*-.155) calc(var(--u)*-.1)}.brand .b-sim{display:none}
+.ver{flex:none;border:0;background:none;color:var(--hdm);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:4px;margin:0 2px 0 -5px;min-height:26px;border-radius:6px;cursor:pointer}.ver:hover{color:var(--hdc);text-decoration:underline}
 .inf{display:inline-flex;align-items:center;gap:7px;flex:none}.inf svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .name{flex:0 99 330px;min-width:90px;margin-left:2px}.top .name input{width:100%;border:1px solid transparent;background:var(--hds);color:inherit;border-radius:8px;padding:7px 10px;font-weight:700}.top .name input::placeholder{color:var(--hdm);opacity:1}
 .top .name input:hover{border-color:var(--hdl)}
@@ -121,13 +122,14 @@ output.un{min-width:52px;text-align:right;font-size:13px;color:var(--mut);font-v
 .in-sub{display:flex;flex-wrap:wrap;gap:4px 22px;margin-left:45px}.in-sub label{display:flex;gap:9px;align-items:center;min-height:32px;cursor:pointer}.in-o input,.in-sub input{width:20px;height:20px}
 .in-wifi svg{width:20px;height:20px;vertical-align:-4px;margin-right:4px}.in-wifi svg,.in-steps svg{fill:none;stroke:var(--pri);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.in-steps{margin:6px 0 14px;padding-left:1.4em;display:grid;gap:12px;font-size:16px}.in-steps svg{width:22px;height:22px;vertical-align:-5px}
 .in-ok,.in-warn{border-radius:10px;padding:9px 13px;font-weight:700;background:var(--sel)}.in-warn{background:none;border:2px solid var(--bad);color:var(--bad)}#in-pc{font-variant-numeric:tabular-nums}.df .bt[hidden],.df:not(:has(>:not([hidden]))){display:none}
-/* capçalera en pantalles estretes: el logotip es redueix, la segona fila porta el nom i, per sota de 600 píxels, només hi ha el símbol */
+/* capçalera en pantalles estretes: el logotip es redueix, la segona fila porta el nom i, per sota de 640 píxels, només hi ha el símbol */
 @media (max-width:1120px){.top{min-height:58px}.brand{--u:37px}}
 @media (max-width:1050px){.top{flex-wrap:wrap;gap:3px 8px;padding:7px 12px}.top::before{content:"";order:4;flex:0 0 100%}.name{order:5;flex:1 1 200px;margin:0}#saved{order:5}.inf:not(.ins){order:6}.seg.ui{order:7}}
-@media (max-width:599px){.top{gap:3px 6px}.brand{--u:30px}.brand .b-gc{display:none}.brand .b-sim{display:block}.name{flex-basis:110px}}
-@media (max-width:420px){.top{gap:3px;padding:7px 9px}.name{flex-basis:90px}.brand{--u:26px;gap:6px}.top .ic{width:31px}.top .bt{padding:7px 8px}.seg.ui button{padding:5px 7px}}
-@media (max-width:350px){.brand{--u:20px}.top .ic{width:27px}}
+@media (max-width:639px){.top{gap:3px 6px}.brand{--u:30px}.brand .b-gc{display:none}.brand .b-sim{display:block}.name{flex-basis:110px}}
+@media (max-width:455px){.top{gap:3px;padding:7px 9px}.ver{font-size:11.5px;padding:4px 2px;margin:0 1px 0 -1px}.name{flex-basis:90px}.brand{--u:26px;gap:6px}.top .ic{width:31px}.top .bt{padding:7px 8px}.seg.ui button{padding:5px 7px}}
+@media (max-width:388px){.brand{--u:20px;gap:4px}.top .ic{width:27px}.ver{font-size:11px;padding:4px 1px;margin:0}.top .bt{padding:7px 6px}}
+@media (max-width:342px){.top{padding:7px 5px;gap:3px 1px}.brand{--u:18px;gap:3px}.top .ic{width:24px}.top .bt{padding:7px 4px}}
 /* on no hi cap el text d'«Instal·la», només la icona; al mòbil passa a la segona fila */
-@media (max-width:690px),(min-width:1051px) and (max-width:1170px){.ins span{display:none}.top .ins{padding:7px 9px}}
-@media (max-width:460px){.top .ins{order:6;padding:7px 6px}.name{flex-basis:60px;min-width:60px}}
+@media (max-width:740px),(min-width:1051px) and (max-width:1170px){.ins span{display:none}.top .ins{padding:7px 9px}}
+@media (max-width:500px){.top .ins{order:6;padding:7px 6px}.name{flex-basis:60px;min-width:60px}}
 @media (min-width:861px) and (max-width:940px){.bar select{max-width:190px}#count{display:none}}
