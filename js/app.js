@@ -475,7 +475,7 @@ const hideResume = () => { $('#resume').hidden = true; };
 
 /* Exportació */
 let xf = 'pdf', xArial = 1, outFile = null;
-const FMT = () => ({ pdf: ['PDF', L('El més fidel i el millor per imprimir.', 'El más fiel y el mejor para imprimir.')], pptx: ['PowerPoint', L('Una diapositiva per pàgina. Tot es pot moure i editar.', 'Una diapositiva por página. Todo se puede mover y editar.')], docx: ['Word', L('Editable, amb caselles que mai no canvien de mida.', 'Editable, con casillas que nunca cambian de tamaño.')], grd: ['Asterics AAC', L('Taulers per comunicar-se amb tauleta, mòbil o ordinador.', 'Tableros para comunicarse con tableta, móvil u ordenador.')] });
+const FMT = () => ({ pdf: ['PDF', L('El més fidel i el millor per imprimir.', 'El más fiel y el mejor para imprimir.')], pptx: ['PowerPoint', L('Una diapositiva per pàgina. Tot es pot moure i editar.', 'Una diapositiva por página. Todo se puede mover y editar.')], docx: ['Word', L('Editable, amb caselles que mai no canvien de mida.', 'Editable, con casillas que nunca cambian de tamaño.')], grd: ['Asterics AAC', L('Taulers per a un comunicador electrònic.', 'Tableros para un comunicador electrónico.')] });
 function exportDlg() {
   outFile = null; const s = doc.set, n = nLack(), sw = (k, l, on, act) => `<div class="row"><span id="x-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="x-${k}" aria-checked="${!!on}" data-act="${act}" data-k="${k}"></button></div>`;
   dialog('exp', L('Exporta', 'Exporta'), `<div class="fmt" role="group" aria-label="${L('Format del fitxer', 'Formato del archivo')}">${Object.entries(FMT()).map(([k, [n, d]]) => `<button data-act="xf" data-v="${k}" aria-pressed="${xf === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
