@@ -41,7 +41,7 @@ function clean(d) {
   clamp('cols', 1, 10); clamp('rows', 1, 12); S.cols |= 0; S.rows |= 0; clamp('margin', 4, 25); clamp('bind', 0, 25); clamp('gap', 0, 12); clamp('radius', 0, 12); clamp('labScale', .5, 2); clamp('picScale', .5, 1); clamp('tabW', 30, 90);
   one('size', Object.keys(SIZES)); one('ori', ['p', 'l']); one('mode', ['ple', 'escacs']); one('style', ['camp', 'suau', 'vora']); one('pal', ['c0', 'c1']); one('font', PICKABLE); one('lab', ['top', 'bottom']); one('impose', [1, 2, 3]); one('upper', [0, 1, 2]); one('l1', ['ca', 'es']); one('org', Object.keys(ORGS).map(Number)); one('bw', [0, 1]); one('l2', ['', ...Object.keys(LANGS)]); astClean(o, d);
   o.imgs = {}; for (const [k, v] of Object.entries(d.imgs || {})) if (/^\w{1,40}$/.test(k) && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) o.imgs[k] = v;
-  const PK = ['p', 'i', 'fl', 'x', 'u'], prev = { ...(d.base >= 3 ? {} : CACE_BASE.prev), ...(d.base >= 4 ? {} : CACE_BASE.prev4) }; let fresh = 0; // els documents d'abans de la tria de pictogrames es posen al dia, tret de les caselles que ja s'havien canviat a mà
+  const PK = ['p', 'i', 'fl', 'x', 'u'], prevs = [[3, 'prev'], [4, 'prev4'], [6, 'prev5']].filter(([v]) => !(d.base >= v)).map(([, k]) => CACE_BASE[k]); let fresh = 0; // els documents d'abans de la tria de pictogrames es posen al dia, tret de les caselles que ja s'havien canviat a mà
   const ids = new Set([...CACE_BASE.cats.flatMap(c => c.w.map(w => w.i)), ...Object.keys(CACE_BASE.ara)].filter(Boolean));
   const texts = (v, n) => { const r = {}; for (const [k, t] of Object.entries(v && typeof v === 'object' ? v : {})) if (LANGS[k] && typeof t === 'string') r[k] = t.slice(0, n); return Object.keys(r).length ? r : null; };
   const bw = v => v.bw === 0 || v.bw === 1 ? { bw: v.bw } : {};
@@ -54,8 +54,8 @@ function clean(d) {
       w: (Array.isArray(c.w) ? c.w : []).slice(0, 3000).map(w => {
         const x = {}; if (int(w.p)) x.p = w.p; if (ids.has(w.i)) x.i = w.i; if (o.imgs[w.u]) x.u = w.u;
         for (const f of ['fl', 'g', 'np', 'x', 'off', 'co', 'h', 'fit', 'a']) if (w[f]) x[f] = 1; if (w.b) { x.b = w.b === 2 ? 2 : 1; if (w.s) x.s = 1; } if (/^[\w-]+\.\d+$/.test(w.k)) x.k = w.k; if (/^\w{1,40}$/.test(w.id)) x.id = w.id; Object.assign(x, bw(w));
-        const pv = prev[x.k], t = texts(w.tr, 80) || (pv && pv.t && str(w.t, 80).toLowerCase() === pv.t ? null : old(w.t, tr('ca', x.k ? keyIdx(x.k) : -1), 80)), au = texts(w.au, 80); if (t) x.tr = t; if (au) x.au = au;
-        const b = pv && (pv.p || pv.i) && baseOf(x); if (b && !x.b && PK.every(k => (x[k] || 0) === (pv[k] || 0))) { PK.forEach(k => { delete x[k]; if (b[k]) x[k] = b[k]; }); fresh++; }
+        const pvs = prevs.map(m => m[x.k]).filter(Boolean), t = texts(w.tr, 80) || (pvs.some(v => v.t && str(w.t, 80).toLowerCase() === v.t) ? null : old(w.t, tr('ca', x.k ? keyIdx(x.k) : -1), 80)), au = texts(w.au, 80); if (t) x.tr = t; if (au) x.au = au;
+        const b = !x.b && pvs.some(v => (v.p || v.i) && PK.every(k => (x[k] || 0) === (v[k] || 0))) && baseOf(x); if (b) { PK.forEach(k => { delete x[k]; if (b[k]) x[k] = b[k]; }); fresh++; }
         const ara = CACE_BASE.ara[x.i]; if (ara) { delete x.i; x[ara > 0 ? 'p' : 'i'] = ara; fresh++; } return x; // un dibuix incrustat que ara es pren d'ARASAAC
       }),
     };
@@ -393,7 +393,7 @@ async function takeFiles(fs, tgt) { // tgt: { ci, at o after }, { ci, wi } o { p
   fs = [...fs].filter(f => f.type.startsWith('image/')); if (!fs.length) return toast(L('Aquest fitxer no és una imatge.', 'Este archivo no es una imagen.'));
   if (tgt.photo) { const id = await readImage(fs[0]); if (id) { commit(() => { doc.pers.photo = id; }); panel(); } return !!id; }
   if (tgt.wi !== undefined) { const id = await readImage(fs[0]); if (id) commit(() => setSrc(doc.cats[tgt.ci].w[tgt.wi], { u: id })); if (!dlg.open) panel(); return !!id; }
-  let n = 0; const lb = fs.length === 1 && $('#pl') && $('#pl').value.trim();
+  let n = 0; const lb = fs.length === 1 && dlg.open && dKind === 'pick' && $('#pl').value.trim(); // el text del diàleg només compta mentre és obert
   for (const f of fs) { const id = await readImage(f); if (id) { const x = { ...newWord(lb || fileLabel(f), { u: id }), z: zN++ }; addTo(tgt, x); n++; } }
   if (n) { panel(); toast(n === 1 ? L('S’ha afegit la imatge', 'Se ha añadido la imagen') : L(`S’han afegit ${n} imatges`, `Se han añadido ${n} imágenes`)); const q = pageOf(locate(tgt.after)); if (q >= 0) goPage(q); } return n > 0;
 }

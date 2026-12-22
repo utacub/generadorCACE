@@ -69,7 +69,7 @@ async function noColor(src, doc, k) {
   await ensure(own, doc); const u = urlOf(own, doc); if (!u) throw new Error('imatge'); URLS[k] = await repaint(u, src.u ? 'grisos' : MARK.has(src.i) ? 'marca' : 'línia');
 }
 /* Torna a pintar una imatge sobre fons blanc: tal com és, en grisos o només amb la línia fosca i els límits entre colors. En alguns dibuixos el vermell marca el que importa (quin dels tres rellotges, el signe d'admiració): hi queda gris, com fa ARASAAC. */
-const MARK = new Set(['o3_4_1', 'o3_4_2', 'o4_1_2', 'o4_2_0', 'o4_3_2', 'o15_0_1', 'o45_0_1', 'o45_0_2']);
+const MARK = new Set(['o4_2_0', 'o4_3_2', 'o15_0_1']);
 async function repaint(u, how) {
   const im = await loadImg(u), W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(im, 0, 0);

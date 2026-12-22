@@ -80,7 +80,7 @@ function regroup(doc, to) {
 /* ---------- pictogrames en color o només amb la línia negra ---------- */
 /* bw (1, línia negra; 0, color) val per a tot el document; una categoria o una paraula només en porten si es va triar a part. */
 /* Els noms dels colors: a ARASAAC el dibuix sense color queda buit, i per això es veuen sempre en color. */
-const NOLINE = new Set([2648, 2739, 2807, 2808, 2827, 2886, 2888, 2907, 2923, 2940, 3340, 3355, 4869, 4886, 4887, 5968, 9093, 9094, 9095, 9096, 9097, 25074, 25744, 25748, 25749, 34483, 37375, 'o40_0_2']), noLine = it => !it.u && NOLINE.has(it.i || it.p);
+const NOLINE = new Set([2648, 2739, 2807, 2808, 2827, 2886, 2888, 2907, 2923, 2940, 3340, 3355, 4869, 4886, 4887, 5968, 9093, 9094, 9095, 9096, 9097, 25074, 25744, 25748, 25749, 34483, 37375]), noLine = it => !it.u && NOLINE.has(it.i || it.p);
 const bwCat = (S, c) => c.bw ?? S.bw, bwOf = (S, c, w) => w.bw ?? bwCat(S, c);
 const setBw = (o, v, from) => { if (v === from) delete o.bw; else o.bw = v; };
 /* Aplica v a tot el vocabulari, a una categoria o a una paraula: el que hi ha a dins deixa d'anar a part. */
