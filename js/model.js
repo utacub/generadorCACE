@@ -400,8 +400,8 @@ function tabPages(doc, cats, u, page, S, l2, H) {
   }
 }
 
-function mosaic(pg, cats, doc, x, y, w, h, cols, gap, names, u, l2) {
-  const rows = Math.ceil(cats.length / cols), cw = (w - gap * (cols - 1)) / cols, ch = Math.min((h - gap * (rows - 1)) / rows, cw * (l2 ? 1.42 : 1.3)), out = [];
+function mosaic(pg, cats, doc, x, y, w, h, cols, gap, names, u, l2, tall = l2 ? 1.42 : 1.3) {
+  const rows = Math.ceil(cats.length / cols), cw = (w - gap * (cols - 1)) / cols, ch = Math.min((h - gap * (rows - 1)) / rows, cw * tall), out = [];
   cats.forEach((c, i) => {
     const cx = x + (i % cols) * (cw + gap), cy = y + Math.floor(i / cols) * (ch + gap), col = catColor(doc, c);
     pg.els.push(R(cx, cy, cw, ch, col, { r: Math.min(2.6 * u, cw / 4) }));
@@ -421,11 +421,13 @@ function mosaic(pg, cats, doc, x, y, w, h, cols, gap, names, u, l2) {
 
 function cover(pg, doc, cats, u) {
   const { x, y, w, h } = pg, P = doc.pers, X = tx(doc), land = pg.W > pg.H;
-  const cols = land ? Math.min(7, Math.max(1, cats.length)) : Math.min(4, Math.max(1, cats.length));
-  const mh = h * (land ? .62 : .7), lg = 25 * u;
-  if (cats.length) mosaic(pg, cats, doc, x, y, w, mh, cols, 2.4 * u, false, u);
-  const ty = y + mh, room = h - mh, t = fitLabel(bookTitle(doc), HF, 800, 12.5 * u, w, 2);
-  let by = ty + room * .24 + t.s * .5;
+  const t = fitLabel(bookTitle(doc), HF, 800, 12.5 * u, w, 2), lg = 25 * u, gap = 2.4 * u, n = Math.max(1, cats.length);
+  const text = t.s * (.5 + (t.l.length - 1) * 1.08) + 21.5 * u + (P.name ? 1.2 * u : 0), base = h * (land ? .62 : .7), max = Math.max(base, h - text - 8 * u); // el títol, el nom i els crèdits sempre hi han de cabre
+  /* Caselles quadrades, amb el mateix marc prim a tots quatre costats, sigui quin sigui el nombre de categories (com en Marc va triar per a la portada de 15). */
+  const quad = c => { const r = Math.ceil(n / c); return r * (w - gap * (c - 1)) / c + gap * (r - 1); };
+  let cols = Math.min(land ? 7 : 4, n), end = y; while (cols < n && quad(cols) > max + .5) cols++;
+  if (cats.length) { const b = mosaic(pg, cats, doc, x, y, w, Math.max(base, Math.min(max, quad(cols))), cols, gap, false, u, 0, 1.06).pop(); end = b[1] + b[3]; }
+  let by = end + Math.min((h - base) * .24, y + h - end - text) + t.s * .5;
   t.l.forEach((ln, i) => pg.els.push(T(x, by + i * t.s * 1.08, t.s, ln, { w: 800, font: t.f, fit: 1 })));
   by += (t.l.length - 1) * t.s * 1.08 + 9 * u;
   const sb = fitLabel(P.name || X.sub, HF, 500, P.name ? 6.6 * u : 4.8 * u, w - lg - 6 * u, 1); pg.els.push(T(x, by + (P.name ? 1.2 * u : 0), sb.s, sb.l.join(' '), { w: 500, c: '#434a54', font: sb.f, fit: 1 }));
