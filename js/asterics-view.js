@@ -6,7 +6,7 @@ const avLang = () => astLangs(doc).includes(av.lang) ? av.lang : doc.set.l1;
 const avFont = (t, w, h) => Math.max(7, Math.min(h * .14, w * .93 / Math.max(.1, textW(t, 'arial', 400)), 30));
 
 function avTabs() { // pestanya «Paper» / «Asterics AAC»
-  $('#vt').innerHTML = [[0, 'Paper'], [1, 'Asterics AAC']].map(([v, t]) => `<button role="tab" data-act="avis" data-v="${v}" aria-selected="${av.on === !!v}">${t}</button>`).join('');
+  $('#vt').innerHTML = [[0, L('Paper', 'Papel')], [1, 'Asterics AAC']].map(([v, t]) => `<button role="tab" data-act="avis" data-v="${v}" aria-selected="${av.on === !!v}">${t}</button>`).join('');
   $('#vt').setAttribute('aria-label', L('Vista del document', 'Vista del documento')); document.body.dataset.av = av.on ? 'ast' : 'paper';
 }
 function avGo(id, back) { if (!back && id !== av.id) av.back.push(av.id); if (av.back.length > 60) av.back.shift(); av.id = av.B.some(b => b.id === id) ? id : 'home'; av.hit = ''; avDraw(); }
