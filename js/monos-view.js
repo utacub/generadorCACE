@@ -10,10 +10,11 @@ const PLUS = 'M12 5v14M5 12h14', FOLD = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 
 
 /* ---------- pestanyes i navegació ---------- */
 function goView(v, id) {
-  if (v === vista() && id === undefined) return; sel = null; av.core = ''; const m = curM(), b = av.on && avBoard(), box = $('#pages'); if (vista() === 'book') mv.y = box.scrollTop;
+  if (v === vista() && id === undefined) return; sel = null; av.core = ''; const b = av.on && avBoard(), box = $('#pages'); if (vista() === 'book') mv.y = box.scrollTop;
   av.on = v === 'ast'; mv.on = v === 'mono'; if (tab === 'extres' && av.on) tab = 'format';
   if (mv.on) mv.id = id !== undefined ? id : b && b.mono || mv.id;
-  avTabs(); if (av.on) { av.B = boards(doc); av.id = m && av.B.some(x => x.mono === m.id) ? 'mo:' + m.id : 'home'; av.back = m ? ['home'] : []; avDraw(); avPrep(); } else { secs.forEach(s => { s._d = 1; }); refresh(); }
+  avTabs(); // a Asterics s'hi entra sempre per la pantalla inicial
+  if (av.on) { mvBar(); mvDraw(); av.id = 'home'; av.back = []; avDraw(); avPrep(); } else { secs.forEach(s => { s._d = 1; }); refresh(); }
   markSel(); panel(); $('#panel').scrollTop = 0; box.scrollTop = v === 'book' ? mv.y : 0;
 }
 function goMono(id, name) { if (!mv.on) goView('mono', id); else { sel = null; mv.id = id; mv.tab = 'mono'; refresh(); panel(); $('#panel').scrollTop = 0; $('#pages').scrollTop = 0; } if (name) { setView('edit'); const i = $('#mn'); if (i) { i.focus(); i.select(); } } else if (id) setView('pages'); }
