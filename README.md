@@ -2,7 +2,7 @@
 
 # Generador CACE
 
-Aplicació web per crear **llibres de comunicació en paper** i **taulers d'Asterics AAC** amb el vocabulari CACE de la UTAC i els pictogrames d'ARASAAC. És gratuïta i funciona al navegador, també sense connexió.
+Aplicació web per crear **llibres de comunicació en paper**, **monogràfics** d'una sola pàgina i **taulers d'Asterics AAC** amb el vocabulari CACE de la UTAC i els pictogrames d'ARASAAC. És gratuïta i funciona al navegador, també sense connexió.
 
 **https://utacub.github.io/generadorCACE/**
 
@@ -14,7 +14,8 @@ Aplicació web per crear **llibres de comunicació en paper** i **taulers d'Aste
 - **Paraules noves** amb un cercador dels més de 13.700 pictogrames d'ARASAAC, o amb fotografies i dibuixos propis.
 - **En color o en línia negra**, per a tot el vocabulari, per categoria o per casella.
 - **Un idioma o dos**: català o castellà i 30 llengües més.
-- **Exportació** a PDF, PowerPoint, Word i Asterics AAC (`.grd`). Els documents es desen en fitxers `.cace`.
+- **Monogràfics**: plafons d'una sola pàgina amb el vocabulari d'una activitat, amb mida, orientació i graella pròpies, organitzables en carpetes. Les paraules poden agafar l'aspecte del llibre, la clau Fitzgerald modificada, la de Goossens, Crain i Elder, o qualsevol altre color.
+- **Exportació** a PDF, PowerPoint, Word i Asterics AAC (`.grd`), o tot junt en un ZIP organitzat en carpetes. Es pot exportar tot, només el llibre, només els monogràfics o un de sol. Els documents es desen en fitxers `.cace`.
 
 Les traduccions a les 30 llengües que acompanyen el català i el castellà s'han fet amb IA i encara no les ha revisat cap persona que les parli. Convé revisar-les abans de fer servir un llibre o un tauler.
 
@@ -38,7 +39,7 @@ HTML, CSS i JavaScript, sense compilar ni dependències per instal·lar. Es pot 
 
 | Carpeta | Contingut |
 |---|---|
-| `js/` | `app.js` (interfície), `model.js` (maquetació en mil·límetres), `render.js` (SVG i PDF), `office.js` (PowerPoint i Word), `asterics.js` i `asterics-view.js` (Asterics AAC), `pictos.js` (cerca i imatges), `langs.js` (idiomes), `info.js` (crèdits), `install.js` (instal·lació i ús sense connexió) |
+| `js/` | `app.js` (interfície), `model.js` (maquetació en mil·límetres), `render.js` (SVG i PDF), `office.js` (PowerPoint i Word), `monos.js` i `monos-view.js` (monogràfics), `asterics.js` i `asterics-view.js` (Asterics AAC), `pictos.js` (cerca i imatges), `langs.js` (idiomes), `info.js` (crèdits), `install.js` (instal·lació i ús sense connexió) |
 | `data/` | Vocabulari, traduccions i pictogrames |
 | `fonts/`, `lib/` | Tipus de lletra i biblioteques de tercers |
 | `eines/` | `munta.mjs` prepara la web que es publica i `sw.js` és el model del service worker |

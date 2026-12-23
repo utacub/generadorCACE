@@ -96,15 +96,16 @@ const wordRef = (doc, ref) => { for (let ci = 0; ci < doc.cats.length; ci++) { c
 const baseWord = i => l => tr(l, i);
 const fixT = o => l => o[l] || '';
 /* Text d'una casella en un idioma, amb les majúscules del document. En l'idioma principal sempre n'hi ha. */
-const cellT = (doc, c, l) => { const t = c.it ? (l === doc.set.l1 ? mainT(c.it, doc) : wordT(c.it, l)) : c.t ? c.t(l) || (l === doc.set.l1 ? c.t('ca') : '') : ''; return t ? c.raw ? t : show(t, doc.set.upper, l) : ''; };
+const cellT = (doc, c, l) => { const t = c.it ? (l === doc.set.l1 ? mainT(c.it, doc) : wordT(c.it, l)) : c.t ? c.t(l) || (l === doc.set.l1 ? c.t('ca') : '') : ''; return t ? c.raw ? t : show(t, c.up ?? doc.set.upper, l) : ''; };
 /* El que surt a la pantalla: si una paraula no és traduïda, la de l'idioma principal (si no, Asterics posaria l'anglesa). */
 const astT = (doc, c, l) => cellT(doc, c, l) || (l === doc.set.l1 ? '' : cellT(doc, c, doc.set.l1));
 /* «ell/a» es llegeix «ell»; els punts suspensius no es llegeixen. */
 const sayT = t => t.length > 2 && /[^\s/]\/[^\s/]/.test(t) ? t.replace(/\s*\/.*$/, '') : t.replace(/\s*…\s*$/, '');
 
 /* ---------- taulers ---------- */
-function boards(doc) {
-  const S = doc.set, G = cfg(S), { C, R, K, st } = G, out = [], lost = [], cats = doc.cats.map((c, ci) => ({ c, ci })).filter(o => o.c.on && o.c.w.some(w => !w.off));
+/* sc diu què s'exporta (vegeu scopePages); sense res, tot el document. */
+function boards(doc, sc = allScope(doc)) {
+  const S = doc.set, MM = sc.monos.map(id => doc.monos.find(m => m.id === id)).filter(Boolean), skel = !MM.length, G = cfg(S), { C, R, K, st } = G, out = [], lost = [], cats = doc.cats.map((c, ci) => ({ c, ci })).filter(o => o.c.on && o.c.w.some(w => !w.off));
   const ok = (x, y) => G.mode !== 'escacs' || (x + y + G.start) % 2 === 0, zone = x0 => { const z = []; for (let y = 0; y < R; y++) for (let x = x0; x < C; x++) if (ok(x - x0, y)) z.push([x, y]); return z; };
   const full = zone(0), topic = zone(K), byId = id => cats.find(o => roleOf(o.c) === id), nm = c => l => l === S.l1 ? catName(c, doc) : catT(c, l), allHid = c => c.w.every(w => w.off || w.b || w.h) ? { hid: 1 } : {}, tint = c => st ? { cc: ccOf(c) } : { col: catColor(doc, c) }, pale = c => st ? tint(c) : { col: soft(catColor(doc, c)) };
   const src = (w, c) => w.x || w.u && !S.aOwn ? null : srcOf(w, bwOf(S, c, w)), wcell = (o, wi, x) => { const it = o.c.w[wi], pic = src(it, o.c); return { k: 'w', it, ci: o.ci, wi, src: pic, hid: it.h ? 1 : 0, ...(st ? { cc: ccW(it, o.c) } : pic && pic.bw ? { col: '#ffffff' } : pale(o.c)), ...x }; };
@@ -166,12 +167,37 @@ function boards(doc) {
   // eines
   const util = (id, name, items, x = {}) => flow(id, name, items, full, [], { ...x, util: 1 });
   if (LANG) util('lang', fixT(AT.lang), LG.map(l => ({ k: 'act', act: 'lang', v: l, t: () => show(LANGS[l].e, S.upper, l), raw: 1, src: FLAG[l] ? { p: FLAG[l] } : null })));
-  if (MONO) { const n = st ? 9 : 8, one = i => l => AT.mon[l] ? AT.mon[l] + ' ' + i : ''; util('mono', fixT(AT.mono), Array.from({ length: n }, (_, i) => nav('mono' + (i + 1), one(i + 1)))); for (let i = 1; i <= n; i++) out.push({ id: 'mono' + i, name: one(i), q: 0, C, R, n: 0, util: 1, cells: full.map(([x, y]) => ({ k: 'blank', x, y })) }); }
+  if (MONO && skel) { const n = st ? 9 : 8, one = i => l => AT.mon[l] ? AT.mon[l] + ' ' + i : ''; util('mono', fixT(AT.mono), Array.from({ length: n }, (_, i) => nav('mono' + (i + 1), one(i + 1)))); for (let i = 1; i <= n; i++) out.push({ id: 'mono' + i, name: one(i), q: 0, C, R, n: 0, util: 1, cells: full.map(([x, y]) => ({ k: 'blank', x, y })) }); }
+  else if (!skel && (MONO || !sc.book)) monoBoards(doc, MM, { out, util, nav, LANG: sc.book ? null : LANG, st, cats, top: o => SOCIAL.includes(roleOf(o.c)) && st && own(roleOf(o.c)) || folder(o) });
   if (KEY) {
     const rows = ['1234567890?!', 'QWERTYUIOP¿¡', 'ASDFGHJKLÇ#-', "'ZXCVBNMÑ,.@"], cells = rows.flatMap((r, y) => [...r].map((ch, i) => ({ k: 'key', t: () => ch, raw: 1, x: i * 2, y, w: 2 })));
     cells.push({ k: 'act', act: 'copy', ic: 'copy', x: 0, y: 4, w: 2 }, { k: 'key', t: () => ' ', raw: 1, x: 2, y: 4, w: 20 }, { k: 'act', act: 'char', ic: 'del', x: 22, y: 4, w: 2 }); out.push({ id: 'key', name: fixT(AT.key), q: 0, C: 24, R: 5, n: 0, util: 1, cells });
   }
-  out.lost = lost; return out;
+  out.lost = lost; return sc.book ? out : onlyMonos(doc, out, MM);
+}
+/* Els taulers dels monogràfics: la carpeta «Monogràfics», amb les mateixes carpetes que a l'app, i un tauler per a cadascun, amb la seva graella.
+   Amb «Categories relacionades visibles», a sota s'hi afegeixen les files que calguin amb accessos a les categories del llibre, amb el mateix aspecte que a l'inici. */
+function monoBoards(doc, MM, { out, util, nav, LANG, st, cats, top }) {
+  const S = doc.set, F = doc.folds.filter(f => MM.some(m => m.f === f.id)), n = x => () => x, ic = x => x && !(x.u && !S.aOwn) ? { src: x } : {}, go = m => nav('mo:' + m.id, n(monoN(m)), ic(coverOf(doc, m))), inn = f => MM.filter(m => (m.f || '') === f);
+  util('mono', fixT(AT.mono), [...F.map(f => nav('mf:' + f.id, n(foldN(f)), { fold: 1, ...ic(coverIn(doc, f, inn(f.id))) })), ...inn('').map(go), ...(LANG ? [LANG] : [])]);
+  for (const f of F) util('mf:' + f.id, n(foldN(f)), inn(f.id).map(go));
+  for (const m of MM) {
+    const s = mset(doc, m), P = place(m, s), ci = ~doc.monos.indexOf(m), cells = []; let R = s.rows;
+    for (let y = 0; y < R; y++) for (let x = 0; x < s.cols; x++) {
+      const o = (P.slots[0] || {})[y + ',' + x]; if (!o || o.it.b) { if (P.ok(y, x)) cells.push({ k: 'e', x, y }); continue; }
+      const it = o.it, c = it.col === undefined && s.key === 'llibre' ? styleCat(doc, it) : null, src = it.x || it.u && !S.aOwn ? null : srcOf(it, bwOf(s, m, it)), col = monoCol(doc, m, it);
+      cells.push({ k: 'w', it, ci, wi: o.wi, x, y, up: s.upper, src, hid: it.h ? 1 : 0, ...(c && st ? { cc: ccW(it.k ? it : (bookOf(doc, it)[0] || { w: it }).w, c) } : { col: c ? src && src.bw ? '#ffffff' : soft(col) : col || '#ffffff' }) });
+    }
+    const rel = s.rel ? relCats(doc, m).map(i => cats.find(o => o.ci === i)).filter(Boolean) : [];
+    rel.forEach((o, i) => cells.push({ ...top(o), x: i % s.cols, y: R + Math.floor(i / s.cols), rel: 1 })); R += Math.ceil(rel.length / s.cols);
+    out.push({ id: 'mo:' + m.id, name: n(monoN(m)), q: 0, C: s.cols, R, ci, mono: m.id, cells, n: cells.filter(c => c.k === 'w').length });
+  }
+}
+/* Fitxer només amb monogràfics: hi van ells i els taulers de les categories que hi són visibles. El primer tauler fa d'inici. */
+function onlyMonos(doc, B, MM) {
+  const keep = B.filter(b => b.mono || MM.length > 1 && /^(mono|lang)(~|$)|^mf:/.test(b.id)).sort((a, b) => (a.id === 'lang') - (b.id === 'lang')), add = b => { if (!keep.includes(b)) keep.push(b); };
+  for (const b of [...keep]) for (const c of b.cells) if (c.rel) for (const x of B) if (x.id === c.to || x.id.startsWith(c.to + '~')) add(x);
+  const on = new Set(keep.map(b => b.id)), out = keep.map(b => ({ ...b, cells: b.cells.map(c => c.k === 'nav' && !on.has(c.to) ? { k: 'e', x: c.x, y: c.y } : c) })); out.lost = []; return out;
 }
 /* La graella dels taulers d'una categoria, amb la mateixa forma que doc.set, perquè les caselles s'hi moguin com a les pàgines del llibre. */
 function astGrid(doc, B, ci) {
@@ -208,12 +234,12 @@ async function astImg(s, doc) {
   if (s.bw && !s.u) { const d = x.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { p[i + 3] = 255 - p[i]; p[i] = p[i + 1] = p[i + 2] = 0; } x.putImageData(d, 0, 0); } // la línia sola, sense el blanc, com la dona ARASAAC
   const b = s.u ? await lightBlob(c, 9e4) : await new Promise(ok => c.toBlob(ok, 'image/png')); return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(b); });
 }
-async function toGrd(doc, onStep = () => {}, signal = {}) {
+async function toGrd(doc, onStep = () => {}, signal = {}, sc = allScope(doc), how = doc.set.aHow) {
   const S = doc.set, LG = astLangs(doc); for (const l of LG) await loadLang(l);
-  const B = boards(doc), t0 = Date.now(); let n = 1e5, lostImg = 0; /* ids de la mateixa llargada: en importar, Asterics els substitueix com a text i «-5» toparia amb «-50» */ const id = p => `${p}-${t0}-${++n}`, gid = new Map(B.map(b => [b.id, id('grid-data')])), glob = id('grid-data');
+  const B = boards(doc, sc), first = B[0].id, t0 = Date.now(); let n = 1e5, lostImg = 0; /* ids de la mateixa llargada: en importar, Asterics els substitueix com a text i «-5» toparia amb «-50» */ const id = p => `${p}-${t0}-${++n}`, gid = new Map(B.map(b => [b.id, id('grid-data')])), glob = id('grid-data');
   const need = new Map(); for (const b of B) for (const c of b.cells) if (c.src && (!c.src.p || c.src.fl || c.src.bw && NOLINK.has(c.src.p))) need.set(JSON.stringify(c.src), c.src);
   const emb = new Map(); let d = 0; for (const [k, s] of need) { if (signal.aborted) return null; try { emb.set(k, await astImg(s, doc)); } catch (e) { lostImg++; } onStep(++d, need.size); }
-  const act = (m, o) => ({ id: id('grid-action'), modelName: m, modelVersion: AV7, ...o }), say = () => act('GridActionSpeak'), go = (to, more) => act('GridActionNavigate', to === 'home' && !more ? { navType: 'navigateToHomeGrid' } : to === 'back' ? { navType: 'navigateToLastOpenedGrid' } : { navType: 'navigateToGrid', toGridId: gid.get(to) }), col = a => act('GridActionCollectElement', { action: 'COLLECT_ACTION_' + a });
+  const act = (m, o) => ({ id: id('grid-action'), modelName: m, modelVersion: AV7, ...o }), say = () => act('GridActionSpeak'), go = (to, more) => act('GridActionNavigate', to === first && !more ? { navType: 'navigateToHomeGrid' } : to === 'back' ? { navType: 'navigateToLastOpenedGrid' } : { navType: 'navigateToGrid', toGridId: gid.get(to) }), col = a => act('GridActionCollectElement', { action: 'COLLECT_ACTION_' + a });
   const image = c => {
     if (c.ic) return { data: AIC[c.ic], author: null, authorURL: null }; const s = c.src; if (!s) return { author: null, authorURL: null }; const by = s.p ? { author: 'ARASAAC - CC (BY-NC-SA)', authorURL: 'https://arasaac.org/terms-of-use' } : { author: null, authorURL: null };
     const e = emb.get(JSON.stringify(s)); return e ? { data: e, ...by } : s.p ? { url: `https://api.arasaac.org/api/pictograms/${s.p}?download=false&plural=false&color=${!s.bw}`, ...by, searchProviderName: 'ARASAAC' } : { author: null, authorURL: null };
@@ -227,11 +253,11 @@ async function toGrd(doc, onStep = () => {}, signal = {}) {
   const grids = B.map(b => grid(gid.get(b.id), Object.fromEntries(LG.map(l => [l, boardT(doc, b, l)]).filter(x => x[1])), b.R, b.C, b.cells.filter(c => c.k !== 'e').map(c => el(c, { actions: acts(c) }))));
   // tauler global: inici, enrere, barra de frase, parlar, esborrar l'última i esborrar-ho tot; a sota, el tauler obert
   const ic = (x, ic, a) => el({ x, y: 0, ic }, { actions: [a] });
-  grids.push(grid(glob, Object.fromEntries(LG.filter(l => AT.glob[l]).map(l => [l, AT.glob[l]])), 6, 15, [ic(0, 'home', go('home')), ic(1, 'back', go('back')),
+  grids.push(grid(glob, Object.fromEntries(LG.filter(l => AT.glob[l]).map(l => [l, AT.glob[l]])), 6, 15, [ic(0, 'home', go(first)), ic(1, 'back', go('back')),
     el({ x: 2, y: 0, w: 10 }, { type: 'ELEMENT_TYPE_COLLECT', mode: 'MODE_AUTO', showLabels: true, imageHeightPercentage: 85, actions: [col('SPEAK_CONTINUOUS')] }), ic(12, 'play', col('SPEAK_CONTINUOUS')), ic(13, 'del', col('REMOVE_WORD')), ic(14, 'clear', col('CLEAR')),
     el({ x: 0, y: 1, w: 15, h: 5 }, { type: 'ELEMENT_TYPE_DYNAMIC_GRID_PLACEHOLDER' })]));
-  const home = gid.get('home'), metadata = { homeGridId: home, lastOpenedGridId: home, globalGridId: glob, globalGridActive: true };
-  if (S.aHow === 'new') { // un comunicador nou també porta l'aspecte; si s'afegeix a un que ja existeix, no se'n toca la configuració
+  const home = gid.get(first), metadata = { homeGridId: home, lastOpenedGridId: home, globalGridId: glob, globalGridActive: true };
+  if (how === 'new') { // un comunicador nou també porta l'aspecte; si s'afegeix a un que ja existeix, no se'n toca la configuració
     metadata.colorConfig = { modelName: 'ColorConfig', modelVersion: AV7, colorSchemesActivated: true, activeColorScheme: 'CS_MODIFIED_FITZGERALD_KEY_LIGHT', additionalColorSchemes: [], elementBackgroundColor: '#ffffff', elementBorderColor: '#808080', gridBackgroundColor: '#e8e8e8', borderWidth: .1, elementMargin: .15, borderRadius: .4, colorMode: 'COLOR_MODE_BACKGROUND' };
     metadata.textConfig = { modelName: 'TextConfig', modelVersion: AV7, convertMode: null, fontFamily: 'Arial', fontSizePct: 15, lineHeight: 1.5, maxLines: 1, textPosition: S.lab === 'bottom' ? 'BELOW' : 'ABOVE', onlyTextFontSizePct: 35, onlyTextLineHeight: 1.5, fittingMode: 'AUTO', autoSizeKeyboardLetters: true, fontColor: '#000000' };
   }

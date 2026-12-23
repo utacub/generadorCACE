@@ -125,7 +125,7 @@ async function makePDF(doc, pages, onStep, signal) {
   const book = pages.filter(p => !p.loose), loose = pages.filter(p => p.loose).map(p => p.n); // les pestanyes van en fulls a banda, també als llibrets
   const outs = [], sh = [...sheets(book.length, S.impose), ...loose.map(n => [n])];
   for (const group of sh) {
-    const W = pages[0].W, H = pages[0].H, P = pdf.addPage([W * K * (S.impose === 1 || pages[group[0]] && pages[group[0]].loose ? 1 : 2), H * K]);
+    const { W, H, loose: one } = pages[group.find(n => n !== null)], P = pdf.addPage([W * K * (S.impose === 1 || one ? 1 : 2), H * K]); // cada monogràfic té la seva mida
     for (let g = 0; g < group.length; g++) {
       if (group[g] === null) continue;
       const pg = pages[group[g]], ox = g * W; outs[group[g]] = P; const names = new Map();
@@ -149,7 +149,7 @@ async function makePDF(doc, pages, onStep, signal) {
       outs[pg.n].node.addAnnot(pdf.context.register(pdf.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [x * K, (pg.H - y - h) * K, (x + w) * K, (pg.H - y) * K], Border: [0, 0, 0], Dest: [t.ref, 'Fit'] })));
     }
   }
-  const heads = pages.filter((p, i) => p.kind === 'cat' ? p.first : p.kind !== 'tabs' || pages[i - 1].kind !== 'tabs'), title = p => p.kind === 'cat' ? catName(doc.cats[p.ci], doc) : { cover: X.cover, personal: X.pers, index: X.index, credits: X.cred, tabs: S.tabs ? X.tabs : X.gest }[p.kind];
+  const heads = pages.filter((p, i) => p.kind === 'cat' ? p.first : p.kind !== 'tabs' || pages[i - 1].kind !== 'tabs'), title = p => p.kind === 'mono' ? monoN(doc.monos[~p.ci]) : p.kind === 'cat' ? catName(doc.cats[p.ci], doc) : { cover: X.cover, personal: X.pers, index: X.index, credits: X.cred, tabs: S.tabs ? X.tabs : X.gest }[p.kind];
   const root = pdf.context.nextRef(), rr = heads.map(() => pdf.context.nextRef());
   heads.forEach((p, i) => pdf.context.assign(rr[i], pdf.context.obj({ Title: PDFHexString.fromText(title(p)), Parent: root, Dest: [outs[p.n].ref, 'Fit'], ...(i ? { Prev: rr[i - 1] } : {}), ...(i < rr.length - 1 ? { Next: rr[i + 1] } : {}) })));
   pdf.context.assign(root, pdf.context.obj({ Type: 'Outlines', First: rr[0], Last: rr[rr.length - 1], Count: rr.length }));
@@ -173,6 +173,6 @@ const loadLang = l => !l || DICT[l] ? Promise.resolve() : addScript(`data/l-${l}
 /* Tot el que necessita un document abans de maquetar-lo: els idiomes i les seves lletres. */
 async function prepare(doc) {
   await Promise.all([loadLang('es'), loadLang(doc.set.l2)]); // el castellà sempre hi és: serveix per trobar traduccions
-  for (let i = 0; i < 4; i++) { WANT.clear(); layout(doc); layout(doc, { arial: 1 }); if (!WANT.size) break; await Promise.all([...WANT].map(loadFont)); }
+  for (let i = 0; i < 4; i++) { WANT.clear(); const sc = allScope(doc); scopePages(doc, sc); scopePages(doc, sc, { arial: 1 }); if (!WANT.size) break; await Promise.all([...WANT].map(loadFont)); }
   WANT.clear();
 }

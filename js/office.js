@@ -3,10 +3,10 @@
 'use strict';
 const CRCT = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n; });
 const crc32 = u => { let c = -1; for (let i = 0; i < u.length; i++) c = CRCT[(c ^ u[i]) & 255] ^ c >>> 8; return (c ^ -1) >>> 0; };
-async function zip(files) { // [nom, text | Uint8Array]
+async function zip(files, day = 0x5A21, hour = 0) { // [nom, text | Uint8Array]; data i hora en el format del ZIP
   const out = [], dir = []; let pos = 0; const te = new TextEncoder();
   const head = (sig, nm, m, c, z, n, extra) => { const b = new DataView(new ArrayBuffer(extra ? 46 : 30)); let o = 0; const w2 = v => { b.setUint16(o, v, true); o += 2; }, w4 = v => { b.setUint32(o, v, true); o += 4; };
-    w4(sig); if (extra) w2(20); w2(20); w2(0x800); w2(m); w2(0); w2(0x5A21); w4(c); w4(z); w4(n); w2(nm.length); w2(0); if (extra) { w2(0); w2(0); w2(0); w4(0); w4(extra.pos); } return new Uint8Array(b.buffer); };
+    w4(sig); if (extra) w2(20); w2(20); w2(0x800); w2(m); w2(hour); w2(day); w4(c); w4(z); w4(n); w2(nm.length); w2(0); if (extra) { w2(0); w2(0); w2(0); w4(0); w4(extra.pos); } return new Uint8Array(b.buffer); };
   for (const [name, data] of files) {
     const nm = te.encode(name), raw = typeof data === 'string' ? te.encode(data) : data, c = crc32(raw); let body = raw, m = 0;
     if (typeof data === 'string') { body = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); m = 8; }
@@ -94,8 +94,14 @@ const LG = l => LANGS[l] && LANGS[l].o;
 const isRTL = l => RTL.test(l.t);
 
 /* ---------- PowerPoint ---------- */
+/* Un PowerPoint només pot tenir una mida de diapositiva: les pàgines d'una altra mida s'hi encaixen centrades. */
+function fitPage(pg, W, H) {
+  if (pg.W === W && pg.H === H) return pg; const k = Math.min(W / pg.W, H / pg.H), dx = (W - pg.W * k) / 2, dy = (H - pg.H * k) / 2, m = new Map();
+  for (const e of pg.els) { const o = { ...e, x: dx + e.x * k, y: dy + e.y * k }; for (const q of ['w', 'h', 'r', 'sw', 's']) if (typeof o[q] === 'number' && !(e.k === 't' && q === 'w')) o[q] *= k; m.set(e, o); }
+  return { ...pg, W, H, els: [...m.values()] };
+}
 async function makePPTX(doc, pages, onStep, signal) {
-  const M = await collect(doc, pages, onStep, signal), W = pages[0].W, H = pages[0].H, files = [];
+  const { W, H } = pages[0], files = []; pages = pages.map(p => fitPage(p, W, H)); const M = await collect(doc, pages, onStep, signal);
   const DL_ = LG(doc.set.l1), run = l => { const n = FONTS[l.font].n; return `<a:rPr lang="${LG(l.lang) || DL_}" sz="${pt100(l.s)}" b="${l.w >= 700 ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${HX(l.c)}"/></a:solidFill><a:latin typeface="${n}"/><a:ea typeface="${n}"/><a:cs typeface="${n}"/></a:rPr>`; };
   const para = (ls, lh) => `<a:p><a:pPr algn="${{ l: 'l', c: 'ctr', r: 'r' }[ls[0].a]}"${isRTL(ls[0]) ? ' rtl="1"' : ''}><a:lnSpc><a:spcPts val="${pt100(lh)}"/></a:lnSpc></a:pPr>${ls.map((l, i) => (i ? `<a:br>${run(l)}</a:br>` : '') + `<a:r>${run(l)}<a:t>${esc(l.t)}</a:t></a:r>`).join('')}</a:p>`;
   const body = (anchor, l, t, wrap, p) => `<p:txBody><a:bodyPr wrap="${wrap}" lIns="${l}" tIns="${t}" rIns="${l}" bIns="0" anchor="${anchor}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${p}</p:txBody>`;
@@ -143,7 +149,7 @@ function theme(doc) {
 
 /* ---------- Word ---------- */
 async function makeDOCX(doc, pages, onStep, signal) {
-  const M = await collect(doc, pages, onStep, signal), W = pages[0].W, H = pages[0].H, tw = mm => Math.round(mm / 25.4 * 1440); let id = 0, z = 1;
+  const M = await collect(doc, pages, onStep, signal), tw = mm => Math.round(mm / 25.4 * 1440); let id = 0, z = 1;
   const rel = new Map(M.media.map((m, i) => [m, 'rId' + (i + 10)]));
   const DL_ = LG(doc.set.l1), CS = doc.set.l1 === 'es' ? 'Casilla' : 'Casella', EB = CS + (doc.set.l1 === 'es' ? ' vacía' : ' buida');
   const rpr = l => { const n = FONTS[l.font].n, z = Math.max(2, Math.round(l.s * 72 / 25.4 * 2)), g = LG(l.lang) || DL_, r = isRTL(l), cs = r || FONTS[l.font].cx, bo = l.w >= 700; return `<w:rPr><w:rFonts${l.font === 'hans' ? ' w:hint="eastAsia"' : ''} w:ascii="${n}" w:hAnsi="${n}" w:eastAsia="${n}" w:cs="${n}"/>${bo ? '<w:b/><w:bCs/>' : ''}<w:color w:val="${HX(l.c)}"/><w:sz w:val="${z}"/><w:szCs w:val="${z}"/>${r ? '<w:rtl/>' : ''}${cs && !r ? '<w:cs/>' : ''}<w:lang w:val="${g}"${l.font === 'hans' ? ` w:eastAsia="${g}"` : ''}${cs ? ` w:bidi="${g}"` : ''}/></w:rPr>`; };
@@ -161,6 +167,7 @@ async function makeDOCX(doc, pages, onStep, signal) {
   };
   const SH = 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape', GR = 'http://schemas.microsoft.com/office/word/2010/wordprocessingGroup', PC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
   const plain = '<wps:bodyPr/>';
+  const mg = tw(Math.max(8, doc.set.margin)), sect = ({ W, H }) => `<w:sectPr><w:pgSz w:w="${tw(W)}" w:h="${tw(H)}"${W > H ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;
   const bodyX = pages.map((pg, n) => {
     const o = blocks(pg).map(b => {
       if (b.lines) { const t = wideBox(b.lines, pg); return anchor(t, 'Text', SH, wsp({ ...t, x: 0, y: 0 }, '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln>', box(para(b.lines, t.lh), 0, 0, 't')).replace('<wps:cNvSpPr/>', '<wps:cNvSpPr txBox="1"/>')); }
@@ -171,9 +178,10 @@ async function makeDOCX(doc, pages, onStep, signal) {
       const g = `<a:off x="0" y="0"/><a:ext cx="${EMU(tile.w)}" cy="${EMU(tile.h)}"/>`;
       return anchor(tile, b.alt, GR, `<wpg:wgp><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>${g}${g.replace('a:off', 'a:chOff').replace('a:ext', 'a:chExt')}</a:xfrm></wpg:grpSpPr>${wsp(rect(tile, x, y), geom(tile) + fillLn(tile), ts.length ? plain : box(EMPTY, 36000, 36000, 'ctr'), CS + ' ' + b.alt)}${b.els.slice(1).filter(e => e.k === 'r').map(e => wsp(rect(e, x, y), geom(e) + fillLn(e), plain, 'Fons')).join('')}${ts.map(t => wsp(rect(t.box, x, y), '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln>', box(para(t.ls, t.lh), 9000, 0, 't'), 'Text ' + b.alt).replace('<wps:cNvSpPr/>', '<wps:cNvSpPr txBox="1"/>')).join('')}${pics}</wpg:wgp>`, b.alt);
     }).join('');
-    return `<w:p><w:pPr>${n ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>${o}</w:p>`;
+    const q = pages[n + 1], p = pages[n - 1], cut = q && (q.W !== pg.W || q.H !== pg.H), start = p && (p.W !== pg.W || p.H !== pg.H); // en canviar de mida comença una secció nova, que ja porta el salt de pàgina
+    return `<w:p><w:pPr>${n && !start ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr>${cut ? sect(pg) : ''}</w:pPr>${o}</w:p>`;
   }).join('');
-  const mg = tw(Math.max(8, doc.set.margin)), WT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+  const WT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
   const files = [
     ['[Content_Types].xml', `${XML}<Types xmlns="${PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="${WT}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${WT}styles+xml"/><Override PartName="/word/settings.xml" ContentType="${WT}settings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
     ['_rels/.rels', `${XML}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="${PKG}/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
@@ -181,7 +189,7 @@ async function makeDOCX(doc, pages, onStep, signal) {
     ['word/styles.xml', `${XML}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${FONTS[HF].n}" w:hAnsi="${FONTS[HF].n}" w:cs="${FONTS[HF].n}"/><w:sz w:val="22"/><w:lang w:val="${DL_}"/></w:rPr></w:rPrDefault><w:pPrDefault/></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`],
     ['word/settings.xml', `${XML}<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:val="fullPage" w:percent="80"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`],
     ['word/_rels/document.xml.rels', `${XML}<Relationships xmlns="${PKG}/relationships"><Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${REL}/settings" Target="settings.xml"/>${M.media.map(m => `<Relationship Id="${rel.get(m)}" Type="${REL}/image" Target="media/${m.name}"/>`).join('')}</Relationships>`],
-    ['word/document.xml', `${XML}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ${NSR} ${NSA} xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="${SH}" xmlns:wpg="${GR}"><w:body>${bodyX}<w:sectPr><w:pgSz w:w="${tw(W)}" w:h="${tw(H)}"${W > H ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+    ['word/document.xml', `${XML}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ${NSR} ${NSA} xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="${SH}" xmlns:wpg="${GR}"><w:body>${bodyX}${sect(pages[pages.length - 1])}</w:body></w:document>`],
     ...M.media.map(m => ['word/media/' + m.name, m.data])];
   return { data: await zip(files), sheets: pages.length, ...M };
 }

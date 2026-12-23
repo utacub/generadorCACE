@@ -12,7 +12,7 @@ Quan hi ha una versió nova, l'app la baixa de fons i avisa. Només baixa el que
 
 Documents
 L'app s'obre sempre amb un document nou sense nom. Fitxer > Desa crea un fitxer .cace, que porta a dins el format, les paraules i les imatges teves.
-Fitxer > Obre obre un fitxer .cace, també els de la primera versió (.json). Fitxer > Importa categories afegeix al document obert categories d'un altre fitxer.
+Fitxer > Obre obre un fitxer .cace, també els de la primera versió (.json). Fitxer > Importa categories afegeix al document obert categories d'un altre fitxer, i Fitxer > Importa monogràfics hi afegeix monogràfics.
 El navegador també guarda els últims documents (Fitxer > Documents recents), però la còpia segura és el fitxer .cace.
 Les imatges que hi afegeixes es redueixen soles: com a màxim fan la mida d'una pàgina A6 a 300 punts per polzada.
 
@@ -35,8 +35,21 @@ Caselles i blancs
 Cada casella es pot arrossegar a qualsevol lloc de la seva categoria, també a una zona en blanc: s'hi queda i el lloc d'on ve també queda en blanc. Si es deixa a sobre d'una altra, les següents s'aparten fins al primer blanc.
 Un blanc es treu clicant-lo (Treu el blanc i avança les següents). A Vocabulari, dins de cada categoria, el botó «Treu els blancs» els treu tots.
 
+Monogràfics
+Un monogràfic és un plafó d'una sola pàgina, o d'una sola pantalla, amb el vocabulari d'una activitat. La pestanya «Monogràfics» és entre «Llibre» i «Asterics AAC», i es pot fer servir sense tocar el llibre.
+Cada monogràfic té el seu nom i la seva mida, orientació, graella i aspecte (Format). Si les paraules no hi caben, la graella creix, però sempre és una sola pàgina. Es poden organitzar en carpetes i ordenar arrossegant-los.
+Quan una paraula ja és al llibre, l'app avisa i pregunta si ha de conservar-ne l'estil. Clicant una casella se li pot donar l'aspecte de qualsevol categoria del llibre, per exemple el dels verbs, o un color lliure.
+A Colors es tria el criteri: el mateix que al llibre, la clau Fitzgerald modificada o la de Goossens, Crain i Elder. Els colors posats a mà no canvien.
+A Asterics AAC surten dins de la casella «Monogràfics», amb les mateixes carpetes. L'opció «Categories relacionades visibles» hi afegeix a sota accessos a les categories del llibre on són les paraules del monogràfic, amb una fila o amb les que calguin.
+Es desen dins del fitxer .cace. Un monogràfic també es pot desar sol, i es pot importar en un altre document (Fitxer > Importa monogràfics, o deixant-hi anar el fitxer). En importar-lo es tria si conserva els estils originals o si agafa els de les paraules que ja són al llibre.
+
+Exportació
+Exporta crea un PDF, un PowerPoint, un Word o un fitxer d'Asterics AAC. Es pot triar tot, només el llibre, només els monogràfics o només el monogràfic obert.
+«Tots els formats, en un ZIP» ho fa tot d'un cop i ho organitza en carpetes: el llibre, els monogràfics, cadascun en tots els formats, i els taulers d'Asterics AAC.
+Un PowerPoint només pot tenir una mida de diapositiva. Si hi ha pàgines de mides diferents, surten centrades. Al ZIP, cada monogràfic té el seu PowerPoint amb la seva mida.
+
 Asterics AAC
-La pestanya «Asterics AAC», al costat de «Paper», mostra els taulers tal com quedaran a l'aplicació Asterics AAC. S'hi pot triar CACE (4 files per 8 columnes) o CACE ST-G (6 per 9), canviar la graella, fer-la en escacs, canviar les paraules del nucli i provar la barra de frase.
+La pestanya «Asterics AAC», al costat de «Monogràfics», mostra els taulers tal com quedaran a l'aplicació Asterics AAC. S'hi pot triar CACE (4 files per 8 columnes) o CACE ST-G (6 per 9), canviar la graella, fer-la en escacs, canviar les paraules del nucli i provar la barra de frase.
 Exporta > Asterics AAC crea un fitxer .grd. Dins d'Asterics AAC: Gestionar taulers > Més > Restaurar còpia de seguretat. Restaurar esborra els taulers que hi hagi en aquell usuari. Per conservar-los, tria «Afegir a un que ja existeix» abans d'exportar.
 La carpeta «Idiomes» de l'inici canvia l'idioma de tots els taulers. D'entrada hi van el català, el castellà i l'anglès. A la pestanya «Asterics AAC» > Format se'n poden marcar més, fins als 30 idiomes del vocabulari que Asterics AAC admet (tots menys l'amazic i el mandinga). En wòlof i fula, les paraules que falten surten en l'idioma principal. Perquè un idioma soni, el dispositiu n'ha de tenir una veu.
 Als taulers, les caselles també es poden deixar en qualsevol lloc. Aquests blancs són independents dels del llibre, si no es marca «Respecta els grups i els blancs del llibre».

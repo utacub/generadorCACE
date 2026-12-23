@@ -2,9 +2,9 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let doc, pages = [], sel = null, tab = 'format', undoS = [], redoS = [], lastKey = '', lastAt = 0, filter = '', open = new Set();
-const word = s => s && doc.cats[s.ci] && doc.cats[s.ci].w[s.wi];
-const locate = w => { for (let ci = 0; ci < doc.cats.length; ci++) { const wi = doc.cats[ci].w.indexOf(w); if (wi >= 0) return { ci, wi }; } return null; };
-const mark = d => { for (const c of d.cats) for (const w of c.w) w.z = zN++; return d; };
+const word = s => { const c = s && bag(doc, s.ci); return c && c.w[s.wi]; }; // ci: categoria del llibre o, si és negatiu, monogràfic (vegeu monos.js)
+const locate = w => { for (let ci = -doc.monos.length; ci < doc.cats.length; ci++) { const wi = bag(doc, ci).w.indexOf(w); if (wi >= 0) return { ci, wi }; } return null; };
+const mark = d => { for (const c of bags(d)) for (const w of c.w) w.z = zN++; return d; };
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const tema = () => document.documentElement.dataset.tema;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -21,8 +21,8 @@ const getDoc = id => db ? req(store('readonly').get(id)) : Promise.resolve(mem.g
 const putDoc = d => db ? req(store('readwrite').put(d)) : Promise.resolve(mem.set(d.id, JSON.parse(JSON.stringify(d))));
 const delDoc = id => db ? req(store('readwrite').delete(id)) : Promise.resolve(mem.delete(id));
 function pack(d) { // el document sense les imatges que ja no es fan servir ni les dades de pantalla
-  const u = new Set([d.pers.photo]); for (const c of d.cats) for (const w of c.w) if (w.u) u.add(w.u);
-  return { ...d, cats: d.cats.map(({ _first, ...c }) => ({ ...c, w: c.w.map(({ z, ...w }) => w) })), imgs: Object.fromEntries(Object.entries(d.imgs).filter(([k]) => u.has(k))) };
+  const u = new Set([d.pers.photo]), bare = c => ({ ...c, w: c.w.map(({ z, ...w }) => w) }); for (const c of bags(d)) for (const w of c.w) if (w.u) u.add(w.u); for (const x of [...d.monos, ...d.folds]) if (x.p && x.p.u) u.add(x.p.u);
+  return { ...d, cats: d.cats.map(({ _first, ...c }) => bare(c)), monos: d.monos.map(bare), imgs: Object.fromEntries(Object.entries(d.imgs).filter(([k]) => u.has(k))) };
 }
 let dirty = false, fileH = null, onDisk = false; // canvis sense desar; fitxer obert; si el document ja s'ha desat algun cop en un fitxer
 const status = () => { const e = $('#saved'); if (e) e.textContent = dirty ? L('Canvis sense desar', 'Cambios sin guardar') : onDisk ? L('Desat', 'Guardado') : ''; document.title = (doc.name || L('Sense nom', 'Sin nombre')) + ' · Generador CACE'; };
@@ -47,49 +47,58 @@ function clean(d) {
   const bw = v => v.bw === 0 || v.bw === 1 ? { bw: v.bw } : {};
   const soft = t => t.length > 2 && t === t.toLocaleUpperCase('ca') ? t.toLocaleLowerCase('ca') : t; // la primera versió ho guardava tot en majúscules
   const old = (t, base, n) => { t = str(t, n); return !t || base && t.toLocaleUpperCase('ca') === base.toLocaleUpperCase('ca') ? null : { ca: soft(t) }; };
+  const cell = w => {
+    const x = {}; if (int(w.p)) x.p = w.p; if (ids.has(w.i)) x.i = w.i; if (o.imgs[w.u]) x.u = w.u;
+    for (const f of ['fl', 'g', 'np', 'x', 'off', 'co', 'h', 'fit', 'a']) if (w[f]) x[f] = 1; if (w.b) { x.b = w.b === 2 ? 2 : 1; if (w.s) x.s = 1; } if (/^[\w-]+\.\d+$/.test(w.k)) x.k = w.k; if (/^\w{1,40}$/.test(w.id)) x.id = w.id; Object.assign(x, bw(w));
+    const pvs = prevs.map(m => m[x.k]).filter(Boolean), t = texts(w.tr, 80) || (pvs.some(v => v.t && str(w.t, 80).toLowerCase() === v.t) ? null : old(w.t, tr('ca', x.k ? keyIdx(x.k) : -1), 80)), au = texts(w.au, 80); if (t) x.tr = t; if (au) x.au = au;
+    const b = !x.b && pvs.some(v => (v.p || v.i) && PK.every(k => (x[k] || 0) === (v[k] || 0))) && baseOf(x); if (b) { PK.forEach(k => { delete x[k]; if (b[k]) x[k] = b[k]; }); fresh++; }
+    const ara = CACE_BASE.ara[x.i]; if (ara) { delete x.i; x[ara > 0 ? 'p' : 'i'] = ara; fresh++; } return x; // un dibuix incrustat que ara es pren d'ARASAAC
+  };
   o.cats = d.cats.slice(0, 200).map(c => {
     const id = str(c.id, 40).replace(/[^\w-]/g, '') || uid(), ct = texts(c.tr, 60) || old(c.n, tr('ca', CATI[id] === undefined ? -1 : CATI[id]), 60);
     return {
       id, p: int(c.p) || 6892, c0: col(c.c0) || '#D5DCE2', c1: col(c.c1) || '#D5DCE2', ...(ct ? { tr: ct } : {}), ...(col(c.col) ? { col: c.col } : {}), on: c.on ? 1 : 0, ...(c.extra > 0 ? { extra: Math.min(20, c.extra | 0) } : {}), ...(c.a ? { a: 1 } : {}), ...bw(c),
-      w: (Array.isArray(c.w) ? c.w : []).slice(0, 3000).map(w => {
-        const x = {}; if (int(w.p)) x.p = w.p; if (ids.has(w.i)) x.i = w.i; if (o.imgs[w.u]) x.u = w.u;
-        for (const f of ['fl', 'g', 'np', 'x', 'off', 'co', 'h', 'fit', 'a']) if (w[f]) x[f] = 1; if (w.b) { x.b = w.b === 2 ? 2 : 1; if (w.s) x.s = 1; } if (/^[\w-]+\.\d+$/.test(w.k)) x.k = w.k; if (/^\w{1,40}$/.test(w.id)) x.id = w.id; Object.assign(x, bw(w));
-        const pvs = prevs.map(m => m[x.k]).filter(Boolean), t = texts(w.tr, 80) || (pvs.some(v => v.t && str(w.t, 80).toLowerCase() === v.t) ? null : old(w.t, tr('ca', x.k ? keyIdx(x.k) : -1), 80)), au = texts(w.au, 80); if (t) x.tr = t; if (au) x.au = au;
-        const b = !x.b && pvs.some(v => (v.p || v.i) && PK.every(k => (x[k] || 0) === (v[k] || 0))) && baseOf(x); if (b) { PK.forEach(k => { delete x[k]; if (b[k]) x[k] = b[k]; }); fresh++; }
-        const ara = CACE_BASE.ara[x.i]; if (ara) { delete x.i; x[ara > 0 ? 'p' : 'i'] = ara; fresh++; } return x; // un dibuix incrustat que ara es pren d'ARASAAC
-      }),
+      w: (Array.isArray(c.w) ? c.w : []).slice(0, 3000).map(cell),
     };
   });
   if (d.alt && ORGS[d.alt.org] && d.alt.org !== S.org && Array.isArray(d.alt.cats)) o.alt = { org: d.alt.org, cats: d.alt.cats.slice(0, 200).filter(c => c && /^[\w-]{1,40}$/.test(c.id)).map(c => { const ct = texts(c.tr, 60); return {
     id: c.id, p: int(c.p) || 6892, c0: col(c.c0) || '#D5DCE2', c1: col(c.c1) || '#D5DCE2', ...(ct ? { tr: ct } : {}), ...(col(c.col) ? { col: c.col } : {}), ...(c.extra > 0 ? { extra: Math.min(20, c.extra | 0) } : {}), w: (Array.isArray(c.w) ? c.w : []).slice(0, 3000).filter(r => typeof r === 'string' && /^\*?(#\w{1,40}|[\w-]+\.\d+)$/.test(r)) }; }) };
   for (const k of ['title', 'name', 'age', 'lives', 'goes', 'phone', 'interests', 'likes', 'dislikes', 'intro']) if (d.pers && d.pers[k]) o.pers[k] = str(d.pers[k], 900);
   if (d.pers && o.imgs[d.pers.photo]) o.pers.photo = d.pers.photo;
+  monosClean(o, d, cell);
+  if (d.solo) { // un fitxer només amb monogràfics: el llibre hi torna sencer, amb els noms i els colors que porti
+    const h = new Map(o.cats.map(c => [c.id, c])), n = newDoc(); regroup(n, o.set.org); o.solo = 1; o.alt = n.alt;
+    o.cats = n.cats.map(c => { const x = h.get(c.id); return x ? { ...c, p: x.p, on: x.on, ...(x.tr ? { tr: x.tr } : {}), ...(x.col ? { col: x.col } : {}), ...(x.bw === undefined ? {} : { bw: x.bw }) } : c; });
+  }
   if (fresh) setTimeout(() => toast(L(`S’han posat al dia ${fresh} pictogrames`, `Se han actualizado ${fresh} pictogramas`)), 300);
   return o;
 }
 
 /* ---------- canvis i desfer ---------- */
-const snap = () => JSON.stringify({ name: doc.name, set: doc.set, cats: doc.cats, pers: doc.pers, core: doc.core || null, alt: doc.alt || null });
+const snap = () => JSON.stringify({ name: doc.name, set: doc.set, cats: doc.cats, monos: doc.monos, folds: doc.folds, pers: doc.pers, core: doc.core || null, alt: doc.alt || null });
 const pushUndo = s => { undoS.push(s); if (undoS.length > 120) undoS.shift(); redoS = []; };
 function commit(fn, key = '', live = false) {
   const now = Date.now(); if (!key || key !== lastKey || now - lastAt > 1200) pushUndo(snap());
-  const w = word(sel); lastKey = key; lastAt = now; fn(); if (w && word(sel) !== w && sel) sel = locate(w); refresh(live); later();
+  const w = word(sel); lastKey = key; lastAt = now; fn();
+  const g = doc.monos.filter(fitMono)[0]; if (g) toast(grewT(g)); // un monogràfic és sempre d'una sola pàgina
+  if (w && word(sel) !== w && sel) sel = locate(w); refresh(live); later();
 }
 function travel(a, b) {
   if (!a.length) return; b.push(snap()); const w = word(sel), z = w && w.z; Object.assign(doc, JSON.parse(a.pop())); lastKey = ''; sel = null;
-  if (z) doc.cats.forEach((c, ci) => c.w.forEach((x, wi) => { if (x.z === z) sel = { ci, wi }; }));
+  if (z) for (const c of bags(doc)) for (const x of c.w) if (x.z === z) sel = locate(x);
   $('#name').value = doc.name; refresh(true); panel(); later();
 }
 
 /* ---------- pàgines ---------- */
 const secs = new Map(), tiles = new Map(), vis = new Set(); let io;
-const kindName = p => p.kind === 'cat' ? catName(doc.cats[p.ci], doc) : { cover: L('Portada', 'Portada'), personal: L('Pàgina personal', 'Página personal'), index: L('Índex', 'Índice'), credits: L('Crèdits', 'Créditos'), tabs: doc.set.tabs ? L('Pestanyes per retallar', 'Pestañas para recortar') : L('Línia de gestió', 'Línea de gestión') }[p.kind];
+const kindName = p => p.kind === 'mono' ? monoN(doc.monos[~p.ci]) : p.kind === 'cat' ? catName(doc.cats[p.ci], doc) : { cover: L('Portada', 'Portada'), personal: L('Pàgina personal', 'Página personal'), index: L('Índex', 'Índice'), credits: L('Crèdits', 'Créditos'), tabs: doc.set.tabs ? L('Pestanyes per retallar', 'Pestañas para recortar') : L('Línia de gestió', 'Línea de gestión') }[p.kind];
 const newSec = () => { const s = document.createElement('section'); s.className = 'pg'; s.innerHTML = '<div class="sheet"><svg></svg><div class="cs"></div><div class="hs"></div></div><div class="cap"></div>'; return s; };
 /* live: les caselles i les pàgines llisquen des d'on eren fins al lloc nou */
+const viewPages = () => mv.on ? curM() ? [monoPage(doc, curM())] : [] : layout(doc);
 function refresh(live = false) {
-  if (av.on) avDraw();
+  bookStale(); if (av.on) avDraw(); mvDraw();
   const before = live && !calm.matches ? where() : null, box = $('#pages');
-  pages = layout(doc);
+  pages = viewPages();
   if (WANT.size) { const f = [...WANT]; WANT.clear(); Promise.all(f.map(loadFont)).then(() => refresh()).catch(() => {}); }
   if (!io) { box.textContent = ''; io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { vis.add(e.target); draw(e.target); } else vis.delete(e.target); }), { root: box, rootMargin: '600px' }); }
   const keys = new Set(pages.map(p => p.key));
@@ -104,7 +113,7 @@ function refresh(live = false) {
   if (before) slide(before);
   if (drag) return;
   $('#undo').disabled = !undoS.length; $('#redo').disabled = !redoS.length;
-  const nw = doc.cats.reduce((a, c) => a + (c.on ? c.w.filter(w => !w.off && !w.b).length : 0), 0), nh = doc.cats.reduce((a, c) => a + (c.on ? c.w.filter(w => !w.off && w.h).length : 0), 0);
+  mvBar(); if (mv.on) return; const nw = doc.cats.reduce((a, c) => a + (c.on ? c.w.filter(w => !w.off && !w.b).length : 0), 0), nh = doc.cats.reduce((a, c) => a + (c.on ? c.w.filter(w => !w.off && w.h).length : 0), 0);
   $('#count').textContent = `${pages.length} ${L('pàgines', 'páginas')}, ${nw} ${L('paraules', 'palabras')}` + (nh ? `, ${nh} ${nh === 1 ? L('oculta', 'oculta') : L('ocultes', 'ocultas')} ${L('en exportar', 'al exportar')}` : '');
   const g = $('#goto'), o = pages.filter((p, i) => p.kind === 'cat' ? p.first : p.kind !== 'tabs' || pages[i - 1].kind !== 'tabs').map(p => `<option value="${p.n}">${esc(kindName(p))} (p. ${p.n + 1})</option>`).join(''); if (g._o !== o) { g._o = o; const v = g.value; g.innerHTML = o; g.value = v; if (g.selectedIndex < 0) g.selectedIndex = 0; }
 }
@@ -140,7 +149,7 @@ function draw(s) {
   for (const el of [...cs.children]) if (!seen.has(el)) { el.remove(); }
   if (cs._e) for (const [k, el] of cs._e) if (!seen.has(el)) cs._e.delete(k);
   const hs = p.hot.map(h => `<button class="hot" data-act="${h.act}" aria-label="${doc.pers.photo ? L('Canvia la foto', 'Cambia la foto') : L('Tria una foto de l’ordinador', 'Elige una foto del ordenador')}" style="left:${pc(h.x, p.W)};top:${pc(h.y, p.H)};width:${pc(h.w, p.W)};height:${pc(h.h, p.H)}"></button>`).join(''); if (s._hs !== hs) sheet.children[2].innerHTML = s._hs = hs;
-  const cap = `<span>${s._n + 1}. ${esc(kindName(p))}</span><span class="grow"></span>` + (p.kind === 'cat' ? `<button class="bt sm" data-act="add" data-ci="${p.ci}">${L('Afegeix paraules', 'Añade palabras')}</button>` : p.kind === 'personal' ? `<button class="bt sm" data-act="tab" data-v="extres">${L('Omple-la', 'Rellénala')}</button>` : ''); if (s._c !== cap) s.lastChild.innerHTML = s._c = cap;
+  const cap = `<span>${p.kind === 'mono' ? '' : s._n + 1 + '. '}${esc(kindName(p))}</span><span class="grow"></span>` + (p.kind === 'cat' || p.kind === 'mono' ? `<button class="bt sm" data-act="add" data-ci="${p.ci}">${L('Afegeix paraules', 'Añade palabras')}</button>` : p.kind === 'personal' ? `<button class="bt sm" data-act="tab" data-v="extres">${L('Omple-la', 'Rellénala')}</button>` : ''); if (s._c !== cap) s.lastChild.innerHTML = s._c = cap;
   if (miss.length) Promise.allSettled(miss.map(x => ensure(x, doc))).then(r => { if (r.some(x => x.status === 'fulfilled') && pages[s._n] === p) { s._d = 1; draw(s); } });
 }
 
@@ -180,17 +189,17 @@ function select(s, scroll) {
 function setView(v) { document.body.dataset.view = v; $$('.sw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
 
 /* ---------- operacions amb paraules ---------- */
-const gridOf = ci => av.on ? astGrid(doc, av.B, ci) : doc.set; // la graella que es veu ara: la del paper o la d'Asterics
-function leave(ci, x) { const c = doc.cats[ci], S = gridOf(ci); release(c, x, S); pluck(c.w, c.w.indexOf(x)); tidy(c, S); } // treu x de la categoria
+const gridOf = ci => ci < 0 ? setOf(ci) : av.on ? astGrid(doc, av.B, ci) : doc.set; // la graella que es veu ara: la del paper, la d'Asterics o la del monogràfic
+function leave(ci, x) { const c = bag(doc, ci), S = gridOf(ci); release(c, x, S); pluck(c.w, c.w.indexOf(x)); tidy(c, S); } // treu x de la categoria
 function offOn(c, x, off) { const S = gridOf(doc.cats.indexOf(c)); if (off) { release(c, x, S); x.off = 1; } else { delete x.off; absorb(c, x, S); } } // desmarca una paraula o la torna a marcar al mateix lloc
 function move(from, ci, at) { // at: lloc de la graella; sense at, al final de la categoria
-  const x = word(from), c = doc.cats[ci], S = gridOf(ci); if (!x || from.ci === ci && !at) return;
+  const x = word(from), c = bag(doc, ci), S = gridOf(ci); if (!x || from.ci === ci && !at) return;
   commit(() => { if (from.ci === ci) return moveTo(c, x, at, S); leave(from.ci, x); if (at) putAt(c, at, x, S); else { tidy(c, S); c.w.push(x); } }, '', true); panel();
 }
 /* Afegeix x al lloc exacte (t.at), darrere d'una altra paraula (t.after) o al final; la següent anirà darrere d'aquesta. */
 function addTo(t, x) {
-  const c = doc.cats[t.ci], S = gridOf(t.ci);
-  commit(() => { tidy(c, S); if (t.at) putAt(c, t.at, x, S); else { const i = c.w.indexOf(t.after); c.w.splice(i < 0 ? c.w.length : i + 1, 0, x); absorb(c, x, S); } c.on = 1; sel = null; }, '', true);
+  const c = bag(doc, t.ci), S = gridOf(t.ci);
+  commit(() => { tidy(c, S); if (t.at) putAt(c, t.at, x, S); else { const i = c.w.indexOf(t.after); c.w.splice(i < 0 ? c.w.length : i + 1, 0, x); absorb(c, x, S); } if (t.ci >= 0) c.on = 1; sel = null; }, '', true);
   delete t.at; t.after = x; if (t === pk) $('[data-act=unhole]')?.remove();
 }
 const baseOf = w => { if (!w.k) return null; const [c, i] = w.k.split('.'), b = CACE_BASE.cats.find(x => x.id === c); return b && b.w[+i]; };
@@ -220,46 +229,49 @@ let fillT = 0;
 const fillSoon = () => { clearTimeout(fillT); fillT = setTimeout(fillAuto, 500); };
 async function fillAuto() {
   const { l1, l2 } = doc.set, d = doc; if (!l2 || l2 === l1) return;
-  const todo = doc.cats.flatMap(c => c.w).filter(w => w.p && w.tr && w.tr[l1] && !(w.au && w.au[l2] !== undefined) && !secT(w, doc)); if (!todo.length) return;
+  const todo = bags(doc).flatMap(c => c.w).filter(w => w.p && w.tr && w.tr[l1] && !(w.au && w.au[l2] !== undefined) && !secT(w, doc)); if (!todo.length) return;
   try { await loadIndex(l1); } catch (e) { return; } let n = 0;
   for (const w of todo.slice(0, 200)) { const t = isName(w.tr[l1], w.p, l1) ? await nameIn(w.p, l2) : ''; if (t && doc === d && doc.set.l2 === l2) { (w.au = w.au || {})[l2] = t; n++; } }
   if (n && doc === d) { refresh(); if (!$('#panel').contains(document.activeElement)) panel(); later(); }
 }
 
 /* ---------- panells ---------- */
-const S_ = (k, l) => `<div class="row"><span id="l-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="l-${k}" aria-checked="${!!doc.set[k]}" data-act="sw" data-k="${k}"></button></div>`;
+const S_ = (k, l) => `<div class="row"><span id="l-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="l-${k}" aria-checked="${!!SS(k)[k]}" data-act="sw" data-k="${k}"></button></div>`;
 const step = (k, l, v, a, b) => `<div class="row"><span>${l}</span><span class="stp"><button data-act="step" data-k="${k}" data-d="-1" aria-label="${L('Menys', 'Menos')}: ${l}"${v <= a ? ' disabled' : ''}>−</button><output>${v}</output><button data-act="step" data-k="${k}" data-d="1" aria-label="${L('Més', 'Más')}: ${l}"${v >= b ? ' disabled' : ''}>+</button></span></div>`;
-const seg = (k, o, l) => `<div class="seg" role="group" aria-label="${l}">${o.map(([v, t]) => `<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(doc.set[k]) === String(v)}">${t}</button>`).join('')}</div>`;
+const seg = (k, o, l) => `<div class="seg" role="group" aria-label="${l}">${o.map(([v, t]) => `<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(SS(k)[k]) === String(v)}">${t}</button>`).join('')}</div>`;
 const unit = (k, v) => /Scale/.test(k) ? Math.round(v * 100) + ' %' : String(v).replace('.', ',') + ' mm';
-const rng = (k, l, a, b, s) => `<div class="row"><label for="r-${k}">${l}</label><input type="range" id="r-${k}" data-in="set" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${doc.set[k]}"><output class="un">${unit(k, doc.set[k])}</output></div>`;
+const rng = (k, l, a, b, s) => `<div class="row"><label for="r-${k}">${l}</label><input type="range" id="r-${k}" data-in="set" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${SS(k)[k]}"><output class="un">${unit(k, SS(k)[k])}</output></div>`;
 const TPL = () => ({ [L('Clàssic 4×5', 'Clásico 4×5')]: { cols: 4, rows: 5, mode: 'ple', size: 'A4', ori: 'p', gap: 3, margin: 10 }, [L('Gran 3×3', 'Grande 3×3')]: { cols: 3, rows: 3, mode: 'ple', size: 'A4', ori: 'p', gap: 4, margin: 10 }, [L('Compacte 6×8', 'Compacto 6×8')]: { cols: 6, rows: 8, mode: 'ple', size: 'A4', ori: 'p', gap: 2, margin: 8 }, [L('Escacs 5×6', 'Ajedrez 5×6')]: { cols: 5, rows: 6, mode: 'escacs', size: 'A4', ori: 'p', gap: 2, margin: 10 }, [L('Butxaca A5', 'Bolsillo A5')]: { cols: 3, rows: 4, mode: 'ple', size: 'A5', ori: 'p', gap: 2, margin: 8 }, [L('Apaïsat 6×4', 'Apaisado 6×4')]: { cols: 6, rows: 4, mode: 'ple', size: 'A4', ori: 'l', gap: 3, margin: 10 } });
 const mini = ch => `<svg viewBox="0 0 62 50" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => { const x = i % 4, y = i / 4 | 0, f = !ch || (x + y) % 2 === 0; return `<rect x="${x * 16}" y="${y * 17 + .5}" width="14" height="15" rx="3" fill="${f ? '#e0a42e' : 'none'}" stroke="${f ? '#b57f17' : '#8aa3a5'}" ${f ? '' : 'stroke-dasharray="2 2"'}/>`; }).join('')}</svg>`;
-const nLack = () => doc.cats.reduce((a, c) => a + (c.on ? c.w.filter(w => lacks(w, doc)).length : 0), 0);
+const nLack = (sc = allScope(doc)) => [...(sc.book ? doc.cats.filter(c => c.on) : []), ...doc.monos.filter(m => sc.monos.includes(m.id))].reduce((a, c) => a + c.w.filter(w => lacks(w, doc)).length, 0);
 const langNote = () => {
   const { l1, l2 } = doc.set; if (!l2 || l2 === l1) return ''; const n = nLack(), d = LANGS[l2].d;
   return (l2 === 'ca' || l2 === 'es' ? '' : `<p class="mut">${d ? L('Esborrany automàtic, amb paraules pendents. Abans de fer servir el llibre, l’ha de revisar algú que parli l’idioma.', 'Borrador automático, con palabras pendientes. Antes de usar el libro, debe revisarlo alguien que hable el idioma.') : L('Traducció automàtica. Convé que la revisi algú que parli l’idioma.', 'Traducción automática. Conviene que la revise alguien que hable el idioma.')}</p>`)
     + `<button class="bt sm" data-act="review">${L('Revisa les traduccions', 'Revisa las traducciones')}${n ? ` (${n === 1 ? L('en falta 1', 'falta 1') : L('en falten ', 'faltan ') + n})` : ''}</button>`;
 };
-/* Tria entre les dues organitzacions: surt a Format (paper i Asterics) i a Vocabulari. */
 /* Color o línia negra: per a tot el vocabulari (Format) i per a una categoria (Vocabulari). */
 const bwBtns = (act, now, ci = '') => [[0, L('En color', 'En color')], [1, L('Línia negra', 'Línea negra')]].map(([v, t]) => `<button data-act="${act}" data-v="${v}"${ci === '' ? '' : ` data-ci="${ci}"`} aria-pressed="${now === v}">${t}</button>`).join('');
 function bwSec() {
   const S = doc.set, n = doc.cats.reduce((a, c) => a + (c.on ? bwDiff(c.w, S, c, S.bw) : 0), 0), un = S.bw ? L('en color', 'en color') : L('en línia negra', 'en línea negra');
   return `<div class="sec"><h3>${L('Pictogrames', 'Pictogramas')}</h3><div class="seg" role="group" aria-label="${L('Color dels pictogrames', 'Color de los pictogramas')}">${bwBtns('bw', S.bw)}</div><p class="mut">${n ? (n === 1 ? L(`N’hi ha 1 que va a part, ${un}.`, `Hay 1 que va aparte, ${un}.`) : L(`N’hi ha ${n} que van a part, ${un}.`, `Hay ${n} que van aparte, ${un}.`)) + ' ' + L('Si cliques una opció, s’aplicarà a tots.', 'Si haces clic en una opción, se aplicará a todos.') : L('S’aplica a tot el vocabulari. També ho pots triar per a una categoria, a «Vocabulari», o per a una sola casella, clicant-la.', 'Se aplica a todo el vocabulario. También lo puedes elegir para una categoría, en «Vocabulario», o para una sola casilla, haciendo clic en ella.')}</p></div>`;
 }
+function langSec(note = '') { // els idiomes són de tot el document
+  const s = doc.set, coll = new Intl.Collator(UI), more = Object.keys(LANGS).filter(k => k !== s.l1).sort((a, b) => (b === 'ca' || b === 'es') - (a === 'ca' || a === 'es') || coll.compare(langName(a), langName(b)));
+  return `<div class="sec"><h3>${mv.on ? L('Idiomes', 'Idiomas') : L('Idiomes del llibre', 'Idiomas del libro')}</h3>${seg('l1', [['ca', L('Català', 'Catalán')], ['es', L('Castellà', 'Castellano')]], L('Idioma principal', 'Idioma principal'))}
+      <div class="row"><label for="s-l2">${L('Segon idioma', 'Segundo idioma')}</label><select id="s-l2" data-in="l2"><option value="">${L('Cap', 'Ninguno')}</option>${more.map(k => `<option value="${k}"${k === s.l2 ? ' selected' : ''}>${esc(langName(k))}${LANGS[k].e !== langName(k) ? ' · ' + esc(LANGS[k].e) : ''}</option>`).join('')}</select></div>${langNote()}${note ? `<p class="mut">${note}</p>` : ''}</div>`;
+}
+/* Tria entre les dues organitzacions: surt a Format (llibre i Asterics) i a Vocabulari. */
 const orgSeg = () => `<div class="sec"><h3>${L('Categories del CACE', 'Categorías del CACE')}</h3><div class="seg" role="group" aria-label="${L('Categories del CACE', 'Categorías del CACE')}">${[20, 15].map(n => `<button data-act="org" data-v="${n}" aria-pressed="${doc.set.org === n}">${n} ${L('categories', 'categorías')}</button>`).join('')}</div><p class="mut">${L('El vocabulari és el mateix. Amb 15, algunes categories són més àmplies.', 'El vocabulario es el mismo. Con 15, algunas categorías son más amplias.')}</p></div>`;
 const PANELS = {
   format: () => {
-    const s = doc.set, no = Math.floor(s.mode === 'escacs' ? (s.cols * s.rows + (s.start ? 0 : 1)) / 2 : s.cols * s.rows) || 1, coll = new Intl.Collator(UI);
-    const more = Object.keys(LANGS).filter(k => k !== s.l1).sort((a, b) => (b === 'ca' || b === 'es') - (a === 'ca' || a === 'es') || coll.compare(langName(a), langName(b)));
+    const s = doc.set, no = Math.floor(s.mode === 'escacs' ? (s.cols * s.rows + (s.start ? 0 : 1)) / 2 : s.cols * s.rows) || 1;
     return `${orgSeg()}<div class="sec"><h3>${L('Plantilles', 'Plantillas')}</h3><div class="chips">${Object.keys(TPL()).map(k => `<button class="bt sm" data-act="tpl" data-v="${k}">${k}</button>`).join('')}</div></div>
     <div class="sec"><h3>${L('Graella', 'Cuadrícula')}</h3>${step('cols', L('Columnes', 'Columnas'), s.cols, 1, 10)}${step('rows', L('Files', 'Filas'), s.rows, 1, 12)}
       <div class="pick" role="group" aria-label="${L('Distribució', 'Distribución')}"><button data-act="set" data-k="mode" data-v="ple" aria-pressed="${s.mode === 'ple'}">${mini(0)}${L('Tot ple', 'Todo lleno')}</button><button data-act="set" data-k="mode" data-v="escacs" aria-pressed="${s.mode === 'escacs'}">${mini(1)}${L('Escacs', 'Ajedrez')}</button></div>
       ${s.mode === 'escacs' ? seg('start', [[0, L('Comença ple', 'Empieza lleno')], [1, L('Comença buit', 'Empieza vacío')]], L('Primera casella', 'Primera casilla')) : ''}
       <p class="mut">${L(`Hi caben ${no} ${no === 1 ? 'pictograma' : 'pictogrames'} per pàgina.`, `Caben ${no} ${no === 1 ? 'pictograma' : 'pictogramas'} por página.`)}</p>
       ${S_('endBlank', L('Mostra les caselles buides', 'Muestra las casillas vacías'))}${s.mode === 'escacs' ? S_('chessBlank', L('Mostra també les buides dels escacs', 'Muestra también las vacías del ajedrez')) : ''}${S_('groups', L('Comença fila a cada grup de paraules', 'Empieza fila en cada grupo de palabras'))}</div>
-    <div class="sec"><h3>${L('Idiomes del llibre', 'Idiomas del libro')}</h3>${seg('l1', [['ca', L('Català', 'Catalán')], ['es', L('Castellà', 'Castellano')]], L('Idioma principal', 'Idioma principal'))}
-      <div class="row"><label for="s-l2">${L('Segon idioma', 'Segundo idioma')}</label><select id="s-l2" data-in="l2"><option value="">${L('Cap', 'Ninguno')}</option>${more.map(k => `<option value="${k}"${k === s.l2 ? ' selected' : ''}>${esc(langName(k))}${LANGS[k].e !== langName(k) ? ' · ' + esc(LANGS[k].e) : ''}</option>`).join('')}</select></div>${langNote()}</div>
+    ${langSec()}
     <div class="sec"><h3>Text${UI === 'es' ? 'o' : ''}</h3>${seg('upper', [[1, L('MAJÚSCULES', 'MAYÚSCULAS')], [0, L('minúscules', 'minúsculas')], [2, L('Com s’escriu', 'Como se escribe')]], L('Majúscules o minúscules', 'Mayúsculas o minúsculas'))}
       ${seg('lab', [['top', L('A sobre', 'Encima')], ['bottom', L('A sota', 'Debajo')]], L('Posició del text', 'Posición del texto'))}${s.l2 && s.l2 !== s.l1 ? `<p class="mut">${s.lab === 'top' ? L('El segon idioma va a sota.', 'El segundo idioma va debajo.') : L('El segon idioma va a sobre.', 'El segundo idioma va encima.')}</p>` : ''}
       <div class="row"><label for="s-font">${L('Lletra', 'Letra')}</label><select id="s-font" data-in="set" data-k="font">${PICKABLE.map(k => `<option value="${k}"${k === s.font ? ' selected' : ''}>${FONTS[k].n}</option>`).join('')}</select></div>
@@ -303,22 +315,23 @@ function catList() {
 }
 const hint2 = w => { const b = tr(doc.set.l2, idxOf(w)); return b && !secT(w, doc) ? `<button class="bt sm" data-act="use2">${L('Posa-hi', 'Pon')} «${esc(b)}»</button>` : ''; };
 function cellPanel() {
-  const w = word(sel), c = doc.cats[sel.ci], bw = bwOf(doc.set, c, w), src = srcOf(w, bw), { l1, l2 } = doc.set, bi = l2 && l2 !== l1, sw = (k, l, on) => `<div class="row"><span id="w-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="w-${k}" aria-checked="${!!on}" data-act="wsw" data-k="${k}"></button></div>`;
+  const w = word(sel), m = sel.ci < 0 && doc.monos[~sel.ci], c = bag(doc, sel.ci), bw = bwOf(setOf(sel.ci), c, w), src = srcOf(w, bw), { l1, l2 } = doc.set, bi = l2 && l2 !== l1, sw = (k, l, on) => `<div class="row"><span id="w-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="w-${k}" aria-checked="${!!on}" data-act="wsw" data-k="${k}"></button></div>`;
   return `<div class="row" style="margin-top:0"><h2 style="flex:1">${L('Casella', 'Casilla')}</h2><button class="bt sm" data-act="unsel">${L('Tanca', 'Cierra')}</button></div>
     <label class="fld"><span>${bi ? langName(l1) : L('Text', 'Texto')}</span><input id="wt" data-in="wt" value="${esc(mainT(w, doc))}" maxlength="80" autocomplete="off"></label>${bi ? `<label class="fld"><span>${langName(l2)}</span><input id="wt2" data-in="wt2" lang="${l2}" dir="auto" value="${esc(secT(w, doc))}" placeholder="${L('Falta la traducció', 'Falta la traducción')}" maxlength="80" autocomplete="off"></label><div id="h2">${hint2(w)}</div>` : ''}
-    <div class="big">${src ? thumb(src) : ''}<div class="col"><button class="bt sm" data-act="chg">${src ? L('Canvia el pictograma', 'Cambia el pictograma') : L('Tria un pictograma', 'Elige un pictograma')}</button><button class="bt sm" data-act="up">${L('Posa-hi una imatge teva', 'Pon una imagen tuya')}</button></div></div>
+    ${m ? `<div id="bn">${bookNote(m, w)}</div>` : ''}<div class="big">${src ? thumb(src) : ''}<div class="col"><button class="bt sm" data-act="chg">${src ? L('Canvia el pictograma', 'Cambia el pictograma') : L('Tria un pictograma', 'Elige un pictograma')}</button><button class="bt sm" data-act="up">${L('Posa-hi una imatge teva', 'Pon una imagen tuya')}</button></div></div>
     ${src ? sw('x', L('Mostra només el text', 'Muestra solo el texto'), w.x) + (w.u ? sw('fit', L('Omple la casella retallant la imatge', 'Llena la casilla recortando la imagen'), w.fit) : w.p ? sw('fl', L('Gira el dibuix com en un mirall', 'Gira el dibujo como en un espejo'), w.fl) : '') + (w.x ? '' : noLine(w) ? `<p class="mut">${L('Aquest dibuix sempre es veu en color: sense, quedaria buit.', 'Este dibujo siempre se ve en color: sin él, quedaría vacío.')}</p>` : sw('bw', w.u ? L('Sense color, en grisos', 'Sin color, en grises') : L('Només línia negra, sense color', 'Solo línea negra, sin color'), bw)) : ''}
+    ${m ? aspPanel(m, w) : ''}
     ${sw('h', L('Oculta-la al fitxer exportat', 'Ocúltala en el archivo exportado'), w.h)}<p class="mut">${L('Aquí la veuràs ratllada. Al PDF, al PowerPoint i al Word el seu lloc quedarà buit. A Asterics AAC hi serà com a oculta, i des d’allà la podràs tornar a mostrar.', 'Aquí la verás rayada. En el PDF, el PowerPoint y el Word su lugar quedará vacío. En Asterics AAC estará como oculta, y desde allí la podrás volver a mostrar.')}</p>
-    ${sw('g', L('Comença una fila nova', 'Empieza una fila nueva'), w.g)}${sw('np', L('Comença una pàgina nova', 'Empieza una página nueva'), w.np)}
+    ${m ? '' : sw('g', L('Comença una fila nova', 'Empieza una fila nueva'), w.g) + sw('np', L('Comença una pàgina nova', 'Empieza una página nueva'), w.np)}
     <div class="row"><span>${L('Mou-la', 'Muévela')}</span>${MV().map(([k, l, t, d]) => `<button class="bt sm${d ? ' mv' : ''}" data-act="mv" data-d="${k}" aria-label="${l}" title="${l}"${nextTo(k) ? '' : ' disabled'}>${d ? IC(d) : t}</button>`).join('')}</div>
-    <label class="fld"><span>${L('Categoria', 'Categoría')}</span><select data-in="wc">${doc.cats.map((x, i) => `<option value="${i}"${i === sel.ci ? ' selected' : ''}>${esc(catName(x, doc))}</option>`).join('')}</select></label>
-    <div class="chips"><button class="bt sm" data-act="addafter">${L('Afegeix-ne una al costat', 'Añade una al lado')}</button><button class="bt sm" data-act="blankafter">${L('Casella en blanc al costat', 'Casilla en blanco al lado')}</button>${changed(w) ? `<button class="bt sm" data-act="reset">${L('Torna a l’original', 'Vuelve al original')}</button>` : ''}<button class="bt sm bad" data-act="rmkeep">${L('Treu-la i deixa el lloc en blanc', 'Quítala y deja el hueco en blanco')}</button><button class="bt sm bad" data-act="rm">${w.k ? L('Treu-la del llibre', 'Quítala del libro') : L('Elimina-la', 'Elimínala')}</button></div>
-    ${w.k ? `<p class="mut" style="margin-top:10px">${L('Si la treus, la podràs tornar a marcar a «Vocabulari».', 'Si la quitas, la podrás volver a marcar en «Vocabulario».')}</p>` : ''}`;
+    ${m ? '' : `<label class="fld"><span>${L('Categoria', 'Categoría')}</span><select data-in="wc">${doc.cats.map((x, i) => `<option value="${i}"${i === sel.ci ? ' selected' : ''}>${esc(catName(x, doc))}</option>`).join('')}</select></label>`}
+    <div class="chips"><button class="bt sm" data-act="addafter">${L('Afegeix-ne una al costat', 'Añade una al lado')}</button><button class="bt sm" data-act="blankafter">${L('Casella en blanc al costat', 'Casilla en blanco al lado')}</button>${changed(w) ? `<button class="bt sm" data-act="reset">${L('Torna a l’original', 'Vuelve al original')}</button>` : ''}<button class="bt sm bad" data-act="rmkeep">${L('Treu-la i deixa el lloc en blanc', 'Quítala y deja el hueco en blanco')}</button><button class="bt sm bad" data-act="rm">${m ? L('Treu-la', 'Quítala') : w.k ? L('Treu-la del llibre', 'Quítala del libro') : L('Elimina-la', 'Elimínala')}</button></div>
+    ${w.k && !m ? `<p class="mut" style="margin-top:10px">${L('Si la treus, la podràs tornar a marcar a «Vocabulari».', 'Si la quitas, la podrás volver a marcar en «Vocabulario».')}</p>` : ''}`;
 }
 /* Botons per moure la casella triada per la graella. */
 const MV = () => [['l', L('Mou-la a l’esquerra', 'Muévela a la izquierda'), '', 'M19 12H5M11 6l-6 6 6 6'], ['u', L('Mou-la amunt', 'Muévela arriba'), '', 'M12 19V5M6 11l6-6 6 6'], ['d', L('Mou-la avall', 'Muévela abajo'), '', 'M12 5v14M6 13l6 6 6-6'], ['r', L('Mou-la a la dreta', 'Muévela a la derecha'), '', 'M5 12h14M13 6l6 6-6 6']];
 function nextTo(k) {
-  const S = gridOf(sel.ci); return beside(doc.cats[sel.ci], word(sel), { l: -1, r: 1, u: -S.cols, d: S.cols }[k], S);
+  const S = gridOf(sel.ci); return beside(bag(doc, sel.ci), word(sel), { l: -1, r: 1, u: -S.cols, d: S.cols }[k], S);
 }
 const thumb = s => `<img class="pic${s.fl ? ' fl' : ''}" alt="" data-src="${esc(JSON.stringify(s))}">`;
 const tio = new IntersectionObserver(es => es.forEach(async e => {
@@ -327,9 +340,9 @@ const tio = new IntersectionObserver(es => es.forEach(async e => {
 }), { rootMargin: '150px' });
 const hydrate = r => $$('img[data-src]', r).forEach(i => tio.observe(i));
 function panel() {
-  $('#tabs').innerHTML = [['format', L('Format', 'Formato')], ['vocab', L('Vocabulari', 'Vocabulario')], ['extres', L('Contingut', 'Contenido')]].filter(([k]) => !av.on || k !== 'extres').map(([k, l]) => `<button role="tab" data-act="tab" data-v="${k}" aria-selected="${!sel && tab === k}">${l}</button>`).join('');
+  $('#tabs').innerHTML = (mv.on ? monoTabs() : [['format', L('Format', 'Formato')], ['vocab', L('Vocabulari', 'Vocabulario')], ['extres', L('Contingut', 'Contenido')]].filter(([k]) => !av.on || k !== 'extres')).map(([k, l]) => `<button role="tab" data-act="tab" data-v="${k}" aria-selected="${!sel && (mv.on ? !curM() || mv.tab === k : tab === k)}">${l}</button>`).join('');
   const p = $('#panel'), a = document.activeElement, key = p.contains(a) && a.id ? '#' + a.id : p.contains(a) && a.dataset.act ? `[data-act="${a.dataset.act}"]` + ['k', 'v', 'd', 'ci', 'wi'].filter(x => a.dataset[x] !== undefined).map(x => `[data-${x}="${a.dataset[x]}"]`).join('') : '', y = p.scrollTop;
-  p.innerHTML = word(sel) || av.on && av.core ? `<div class="pnl">${word(sel) ? cellPanel() : corePanel()}</div>` : av.on && tab === 'format' ? astPanel() : PANELS[tab](); hydrate(p); p.scrollTop = y; if (key) $(key, p)?.focus({ preventScroll: true });
+  p.innerHTML = word(sel) || av.on && av.core ? `<div class="pnl">${word(sel) ? cellPanel() : corePanel()}</div>` : mv.on ? monoBody() : av.on && tab === 'format' ? astPanel() : PANELS[tab](); hydrate(p); p.scrollTop = y; if (key) $(key, p)?.focus({ preventScroll: true });
 }
 
 /* ---------- capçalera ---------- */
@@ -355,7 +368,7 @@ const mac = /Mac|iP/.test(navigator.platform), K = s => mac ? s.replace('Ctrl+',
 function menu(on) {
   const m = $('#menu'), b = $('#fm'); b.setAttribute('aria-expanded', !!on); if (!on) { m.hidden = true; return; }
   const it = (a, l, k = '') => `<button role="menuitem" data-act="${a}"><span>${l}</span>${k ? `<kbd>${K(k)}</kbd>` : ''}</button>`;
-  m.innerHTML = it('new', L('Document nou', 'Documento nuevo')) + it('open', L('Obre…', 'Abre…'), 'Ctrl+O') + it('recent', L('Documents recents…', 'Documentos recientes…')) + '<hr>' + it('save', L('Desa', 'Guarda'), 'Ctrl+S') + it('saveas', L('Anomena i desa…', 'Guarda como…'), L('Ctrl+Maj+S', 'Ctrl+Mayús+S')) + '<hr>' + it('import', L('Importa categories d’un fitxer .cace…', 'Importa categorías de un archivo .cace…')) + it('export', L('Exporta a PDF, PowerPoint, Word o Asterics…', 'Exporta a PDF, PowerPoint, Word o Asterics…')) + (reg ? '<hr>' + it('offline', L('Ús sense connexió…', 'Uso sin conexión…')) : '');
+  m.innerHTML = it('new', L('Document nou', 'Documento nuevo')) + it('open', L('Obre…', 'Abre…'), 'Ctrl+O') + it('recent', L('Documents recents…', 'Documentos recientes…')) + '<hr>' + it('save', L('Desa', 'Guarda'), 'Ctrl+S') + it('saveas', L('Anomena i desa…', 'Guarda como…'), L('Ctrl+Maj+S', 'Ctrl+Mayús+S')) + '<hr>' + it('import', L('Importa categories d’un fitxer .cace…', 'Importa categorías de un archivo .cace…')) + it('mimport', L('Importa monogràfics d’un fitxer .cace…', 'Importa monográficos de un archivo .cace…')) + it('export', L('Exporta a PDF, PowerPoint, Word, Asterics o ZIP…', 'Exporta a PDF, PowerPoint, Word, Asterics o ZIP…')) + (reg ? '<hr>' + it('offline', L('Ús sense connexió…', 'Uso sin conexión…')) : '');
   const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 330)) + 'px'; m.style.top = r.bottom + 6 + 'px'; m.hidden = false; $('button', m).focus();
 }
 document.addEventListener('pointerdown', e => { if (!$('#menu').hidden && !e.target.closest('#menu,#fm')) menu(false); if (!e.target.closest('.find')) findShut(); });
@@ -364,27 +377,30 @@ document.addEventListener('pointerdown', e => { if (!$('#menu').hidden && !e.tar
 const dlg = $('#dlg'); let dKind = '', ctl = null;
 function dialog(kind, title, body, foot = '') { dKind = kind; dlg.innerHTML = `<div class="dh"><h2 id="dt">${title}</h2><button class="bt sm" data-act="close">${L('Tanca', 'Cierra')}</button></div><div class="db">${body}</div>${foot ? `<div class="df">${foot}</div>` : ''}`; if (!dlg.open) dlg.showModal(); hydrate(dlg); }
 dlg.addEventListener('close', () => { if (ctl) ctl.abort(); const k = dKind; dKind = ''; if (sel || k === 'rev') panel(); });
-const TOAST = $('#toast'), toast = t => { const e = TOAST; (dlg.open ? dlg : document.body).append(e); e.textContent = t; requestAnimationFrame(() => e.classList.add('on')); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3600); };
+const TOAST = $('#toast'), toast = t => { const e = TOAST; (askD.open ? askD : dlg.open ? dlg : document.body).append(e); e.textContent = t; requestAnimationFrame(() => e.classList.add('on')); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3600); };
 
-/* Cercador: pk = { ci, at o after } per afegir paraules (vegeu addTo), o { ci, wi } per canviar un dibuix; hole: el lloc triat és una casella en blanc */
+/* Cercador: pk = { ci, at o after } per afegir paraules (vegeu addTo), { ci, wi } per canviar un dibuix o { icon } per triar el d'una carpeta o un monogràfic; hole: el lloc triat és una casella en blanc */
 let pk = null, pkIds = [], pkN = 0, pkT = 0, lbTouched = false;
+const iconFor = id => doc.folds.find(f => f.id === id) || doc.monos.find(m => m.id === id);
 async function picker(o) {
-  pk = o; lbTouched = false; const add = o.wi === undefined, w = add ? null : doc.cats[o.ci].w[o.wi], l1 = doc.set.l1;
-  dialog('pick', add ? L('Afegeix paraules', 'Añade palabras') : L('Canvia el pictograma', 'Cambia el pictograma'),
-    `<div class="${add ? 'two' : ''}"><label class="fld"><span>${L('Busca a ARASAAC', 'Busca en ARASAAC')}${l1 !== UI ? ` (${langName(l1).toLowerCase()})` : ''}</span><input type="search" id="pq" data-in="pq" autocomplete="off" lang="${l1}" placeholder="${L('Per exemple', 'Por ejemplo')}: ${l1 === 'es' ? 'merienda' : 'berenar'}" value="${w ? esc(show(mainT(w, doc), 0, l1)) : ''}"></label>
-    ${add ? `<label class="fld"><span>${L('Text de la casella', 'Texto de la casilla')}</span><input id="pl" data-in="pl" autocomplete="off" maxlength="80"></label><label class="fld"><span>${L('Categoria', 'Categoría')}</span><select id="pc" data-in="pc">${doc.cats.map((x, i) => `<option value="${i}"${i === o.ci ? ' selected' : ''}>${esc(catName(x, doc))}</option>`).join('')}</select></label>` : ''}</div><div class="res" id="pr"><p>${add ? L('Escriu una paraula i tria el dibuix. També pots arrossegar aquí imatges teves.', 'Escribe una palabra y elige el dibujo. También puedes arrastrar aquí imágenes tuyas.') : L('Escriu una paraula per buscar-ne el dibuix.', 'Escribe una palabra para buscar su dibujo.')}</p></div>`,
-    `<button class="bt" data-act="pup">${add ? L('Afegeix imatges teves', 'Añade imágenes tuyas') : L('Posa-hi una imatge teva', 'Pon una imagen tuya')}</button>${add ? `<button class="bt" data-act="ptxt">${L('Afegeix només el text', 'Añade solo el texto')}</button>` : ''}<button class="bt" data-act="pnet">${L('Busca més a arasaac.org', 'Busca más en arasaac.org')}</button>${o.hole === undefined ? '' : `<button class="bt" data-act="unhole">${L('Treu el blanc i avança les següents', 'Quita el hueco y adelanta las siguientes')}</button>`}`);
+  pk = o; pkB = []; lbTouched = false; const add = o.wi === undefined && !o.icon, m = add && o.ci < 0 && doc.monos[~o.ci], ic = o.icon && iconFor(o.icon), w = add || ic ? null : word(o), l1 = doc.set.l1;
+  dialog('pick', ic ? L('Tria un dibuix', 'Elige un dibujo') : add ? L('Afegeix paraules', 'Añade palabras') : L('Canvia el pictograma', 'Cambia el pictograma'),
+    `<div class="${add ? 'two' : ''}"><label class="fld"><span>${m ? L('Busca al llibre i a ARASAAC', 'Busca en el libro y en ARASAAC') : L('Busca a ARASAAC', 'Busca en ARASAAC')}${l1 !== UI ? ` (${langName(l1).toLowerCase()})` : ''}</span><input type="search" id="pq" data-in="pq" autocomplete="off" lang="${l1}" placeholder="${L('Per exemple', 'Por ejemplo')}: ${l1 === 'es' ? 'merienda' : 'berenar'}" value="${w ? esc(show(mainT(w, doc), 0, l1)) : ic ? esc(ic.n) : ''}"></label>
+    ${add ? `<label class="fld"><span>${L('Text de la casella', 'Texto de la casilla')}</span><input id="pl" data-in="pl" autocomplete="off" maxlength="80"></label>${m ? `<label class="fld"><span>${L('Aspecte', 'Aspecto')}</span><select id="pa" data-in="pa">${aspSel(m)}</select></label>` : `<label class="fld"><span>${L('Categoria', 'Categoría')}</span><select id="pc" data-in="pc">${doc.cats.map((x, i) => `<option value="${i}"${i === o.ci ? ' selected' : ''}>${esc(catName(x, doc))}</option>`).join('')}</select></label>`}` : ''}</div><div class="res" id="pr"><p>${add ? L('Escriu una paraula i tria el dibuix. També pots arrossegar aquí imatges teves.', 'Escribe una palabra y elige el dibujo. También puedes arrastrar aquí imágenes tuyas.') : L('Escriu una paraula per buscar-ne el dibuix.', 'Escribe una palabra para buscar su dibujo.')}</p></div>`,
+    `<button class="bt" data-act="pup">${add ? L('Afegeix imatges teves', 'Añade imágenes tuyas') : L('Posa-hi una imatge teva', 'Pon una imagen tuya')}</button>${add ? `<button class="bt" data-act="ptxt">${L('Afegeix només el text', 'Añade solo el texto')}</button>` : ''}<button class="bt" data-act="pnet">${L('Busca més a arasaac.org', 'Busca más en arasaac.org')}</button>${ic && ic.p ? `<button class="bt" data-act="picoff">${L('Treu el dibuix triat', 'Quita el dibujo elegido')}</button>` : ''}${o.hole === undefined ? '' : `<button class="bt" data-act="unhole">${L('Treu el blanc i avança les següents', 'Quita el hueco y adelanta las siguientes')}</button>`}`);
   $('#pq').focus(); $('#pq').select();
-  try { await loadIndex(l1); if (w) runSearch(); } catch (e) { $('#pr').innerHTML = `<p>${L('No s’ha pogut carregar el cercador. Torna a obrir la pàgina.', 'No se ha podido cargar el buscador. Vuelve a abrir la página.')}</p>`; }
+  try { await loadIndex(l1); if ((w || ic) && $('#pq') && $('#pq').value) runSearch(); } catch (e) { $('#pr').innerHTML = `<p>${L('No s’ha pogut carregar el cercador. Torna a obrir la pàgina.', 'No se ha podido cargar el buscador. Vuelve a abrir la página.')}</p>`; }
 }
-function runSearch() { const q = $('#pq').value; pkIds = search(q, doc.set.l1); pkN = 36; const t = esc(q.trim()); results(t ? L(`Cap resultat per a «${t}» a la llibreria. Prova-ho amb una altra paraula o busca-ho a arasaac.org.`, `Ningún resultado para «${t}» en la librería. Prueba con otra palabra o búscalo en arasaac.org.`) : L('Escriu una paraula i tria el dibuix.', 'Escribe una palabra y elige el dibujo.')); }
+function runSearch() { const q = $('#pq').value; if (pk.ci < 0 && pk.wi === undefined) bookHits(q); pkIds = search(q, doc.set.l1); pkN = 36; const t = esc(q.trim()); results(t ? L(`Cap resultat per a «${t}» a la llibreria. Prova-ho amb una altra paraula o busca-ho a arasaac.org.`, `Ningún resultado para «${t}» en la librería. Prueba con otra palabra o búscalo en arasaac.org.`) : L('Escriu una paraula i tria el dibuix.', 'Escribe una palabra y elige el dibujo.')); }
 function results(empty) {
   const r = $('#pr'); if (!r) return;
-  r.innerHTML = pkIds.length ? pkIds.slice(0, pkN).map(i => `<button data-act="pp" data-v="${i}"><img alt="" data-src="${esc(JSON.stringify({ p: i }))}"><span>${esc(picName(i, doc.set.l1))}</span></button>`).join('') + (pkIds.length > pkN ? `<p><button class="bt" data-act="pmore" style="display:inline">${L('Mostra’n més', 'Muestra más')} (${pkIds.length - pkN})</button></p>` : '') : `<p>${empty}</p>`;
+  r.innerHTML = bookRes() + (pkIds.length ? pkIds.slice(0, pkN).map(i => `<button data-act="pp" data-v="${i}"><img alt="" data-src="${esc(JSON.stringify({ p: i }))}"><span>${esc(picName(i, doc.set.l1))}</span></button>`).join('') + (pkIds.length > pkN ? `<p><button class="bt" data-act="pmore" style="display:inline">${L('Mostra’n més', 'Muestra más')} (${pkIds.length - pkN})</button></p>` : '') : `<p>${empty}</p>`);
   hydrate(r);
 }
 function putWord(t, x) { // des del cercador
-  if (pk.wi !== undefined) { commit(() => setSrc(doc.cats[pk.ci].w[pk.wi], x)); dlg.close(); return; }
+  if (pk.icon) { commit(() => { iconFor(pk.icon).p = x; }); dlg.close(); return panel(); }
+  if (pk.wi !== undefined) { commit(() => setSrc(word(pk), x)); dlg.close(); return panel(); }
+  if (pk.ci < 0) { const w = newWord(t, x); if (pk.asp) setAsp(doc.monos[~pk.ci], w, pk.asp); return addMono(pk, w); }
   const w = { ...newWord(t, x), z: zN++ }; addTo(pk, w); fillSoon();
   toast(L(`S’ha afegit «${t}» a ${catName(doc.cats[pk.ci], doc)}`, `Se ha añadido «${t}» a ${catName(doc.cats[pk.ci], doc)}`)); panel(); const n = pageOf(locate(w)); if (n >= 0) goPage(n);
 }
@@ -392,9 +408,10 @@ const labelNow = id => { const t = $('#pl') ? $('#pl').value.trim() : ''; return
 async function takeFiles(fs, tgt) { // tgt: { ci, at o after }, { ci, wi } o { photo }
   fs = [...fs].filter(f => f.type.startsWith('image/')); if (!fs.length) return toast(L('Aquest fitxer no és una imatge.', 'Este archivo no es una imagen.'));
   if (tgt.photo) { const id = await readImage(fs[0]); if (id) { commit(() => { doc.pers.photo = id; }); panel(); } return !!id; }
-  if (tgt.wi !== undefined) { const id = await readImage(fs[0]); if (id) commit(() => setSrc(doc.cats[tgt.ci].w[tgt.wi], { u: id })); if (!dlg.open) panel(); return !!id; }
+  if (tgt.icon) { const id = await readImage(fs[0]); if (id) commit(() => { iconFor(tgt.icon).p = { u: id }; }); panel(); return !!id; }
+  if (tgt.wi !== undefined) { const id = await readImage(fs[0]); if (id) commit(() => setSrc(word(tgt), { u: id })); if (!dlg.open) panel(); return !!id; }
   let n = 0; const lb = fs.length === 1 && dlg.open && dKind === 'pick' && $('#pl').value.trim(); // el text del diàleg només compta mentre és obert
-  for (const f of fs) { const id = await readImage(f); if (id) { const x = { ...newWord(lb || fileLabel(f), { u: id }), z: zN++ }; addTo(tgt, x); n++; } }
+  for (const f of fs) { const id = await readImage(f); if (id) { const x = { ...newWord(lb || fileLabel(f), { u: id }), z: zN++ }; if (tgt.ci < 0) { if (tgt.asp) setAsp(doc.monos[~tgt.ci], x, tgt.asp); if (!await addMono(tgt, x)) continue; } else addTo(tgt, x); n++; } }
   if (n) { panel(); toast(n === 1 ? L('S’ha afegit la imatge', 'Se ha añadido la imagen') : L(`S’han afegit ${n} imatges`, `Se han añadido ${n} imágenes`)); const q = pageOf(locate(tgt.after)); if (q >= 0) goPage(q); } return n > 0;
 }
 
@@ -402,7 +419,7 @@ async function takeFiles(fs, tgt) { // tgt: { ci, at o after }, { ci, wi } o { p
 let rvAll = false;
 function review() {
   const { l1, l2 } = doc.set, n = nLack(); if (!n) rvAll = true;
-  const li = doc.cats.map((c, ci) => { if (!c.on) return ''; const r = c.w.map((w, wi) => [w, wi]).filter(([w]) => !w.off && !w.b && mainT(w, doc) && (rvAll || lacks(w, doc))); return r.length ? `<h3>${esc(catName(c, doc))}</h3><ul class="rv">${r.map(([w, wi]) => `<li>${srcOf(w) ? thumb(srcOf(w, bwOf(doc.set, c, w))) : '<span class="pic"></span>'}<span>${esc(mainT(w, doc))}</span><input data-in="rv" data-ci="${ci}" data-wi="${wi}" lang="${l2}" dir="auto" maxlength="80" value="${esc(secT(w, doc))}" aria-label="${esc(langName(l2) + ': ' + mainT(w, doc))}"></li>`).join('')}</ul>` : ''; }).join('');
+  const li = [...doc.cats.keys(), ...monoOrder(doc).map(m => ~doc.monos.indexOf(m))].map(ci => { const c = bag(doc, ci); if (ci >= 0 && !c.on) return ''; const r = c.w.map((w, wi) => [w, wi]).filter(([w]) => !w.off && !w.b && mainT(w, doc) && (rvAll || lacks(w, doc))); return r.length ? `<h3>${esc(bagN(ci))}</h3><ul class="rv">${r.map(([w, wi]) => `<li>${srcOf(w) ? thumb(srcOf(w, bwOf(setOf(ci), c, w))) : '<span class="pic"></span>'}<span>${esc(mainT(w, doc))}</span><input data-in="rv" data-ci="${ci}" data-wi="${wi}" lang="${l2}" dir="auto" maxlength="80" value="${esc(secT(w, doc))}" aria-label="${esc(langName(l2) + ': ' + mainT(w, doc))}"></li>`).join('')}</ul>` : ''; }).join('');
   dialog('rev', `${langName(l1)} · ${langName(l2)}`, `<div class="seg" role="group" aria-label="${L('Paraules que es mostren', 'Palabras que se muestran')}"><button data-act="rvf" data-v="0" aria-pressed="${!rvAll}"${n ? '' : ' disabled'}>${L('Les que falten', 'Las que faltan')} (${n})</button><button data-act="rvf" data-v="1" aria-pressed="${rvAll}">${L('Totes', 'Todas')}</button></div>${li || `<p class="mut">${L('No falta cap traducció.', 'No falta ninguna traducción.')}</p>`}`);
 }
 
@@ -411,30 +428,32 @@ let fnL = [], fnI = -1;
 function findNow() {
   const q = plain($('#find').value), r = $('#fr'), all = []; fnL = []; fnI = -1; if (!q) return findShut();
   const word = new RegExp(`[\\s'/(]` + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  doc.cats.forEach((c, ci) => c.w.forEach((w, wi) => {
+  for (let ci = -doc.monos.length; ci < doc.cats.length; ci++) { const c = bag(doc, ci); c.w.forEach((w, wi) => {
     if (w.b) return; let n = 9;
     for (const x of [plain(mainT(w, doc)), plain(secT(w, doc))]) if (x) n = Math.min(n, x === q ? 0 : x.startsWith(q + ' ') || x.startsWith(q + '/') ? 1 : x.startsWith(q) ? 2 : word.test(x) ? 3 : q.length > 2 && x.includes(q) ? 4 : 9);
-    if (n < 9) all.push([n, c.on && !w.off ? 0 : 1, ci, wi, w]);
-  }));
-  all.sort((a, b) => !!a[0] - !!b[0] || a[1] - b[1] || a[0] - b[0] || a[2] - b[2] || a[3] - b[3]); fnL = all.slice(0, 40);
+    if (n < 9) all.push([n, ci < 0 || c.on && !w.off ? 0 : 1, ci, wi, w]);
+  }); }
+  const far = a => mv.on ? a[2] >= 0 : a[2] < 0; // primer, el que hi ha a la vista oberta
+  all.sort((a, b) => !!a[0] - !!b[0] || far(a) - far(b) || a[1] - b[1] || a[0] - b[0] || a[2] - b[2] || a[3] - b[3]); fnL = all.slice(0, 40);
   const v = esc($('#find').value.trim()), exact = all.some(a => a[0] < 2);
   r.innerHTML = (all.length ? `<p class="mut">${all.length === 1 ? L('1 resultat', '1 resultado') : all.length + L(' resultats', ' resultados')}</p>` : `<p>${L(`«${v}» no és al vocabulari.`, `«${v}» no está en el vocabulario.`)}</p>`)
-    + fnL.map(([, off, ci, wi, w], i) => { const n = off ? -1 : pageOf({ ci, wi }); return `<button role="option" id="fo${i}" aria-selected="false" data-act="found" data-v="${i}">${srcOf(w) ? thumb(srcOf(w, bwOf(doc.set, doc.cats[ci], w))) : '<span class="pic"></span>'}<span><b>${esc(mainT(w, doc))}</b>${secT(w, doc) ? ` <bdi>${esc(secT(w, doc))}</bdi>` : ''}<br><span class="mut"><i class="dot" style="background:${catColor(doc, doc.cats[ci])}"></i>${esc(catName(doc.cats[ci], doc))}${n < 0 ? L(', ara no surt al llibre. Clica-hi per posar-l’hi.', ', ahora no sale en el libro. Haz clic para ponerla.') : `, p. ${n + 1}`}</span></span></button>`; }).join('')
-    + (exact ? '' : `<button class="bt sm" data-act="findadd">${L('Afegeix', 'Añade')} «${v}»</button>`);
+    + fnL.map(([, off, ci, wi, w], i) => { const n = off || ci < 0 ? -1 : pageOf({ ci, wi }); return `<button role="option" id="fo${i}" aria-selected="false" data-act="found" data-v="${i}">${srcOf(w) ? thumb(srcOf(w, bwOf(setOf(ci), bag(doc, ci), w))) : '<span class="pic"></span>'}<span><b>${esc(mainT(w, doc))}</b>${secT(w, doc) ? ` <bdi>${esc(secT(w, doc))}</bdi>` : ''}<br><span class="mut"><i class="dot" style="background:${ci < 0 ? monoCol(doc, bag(doc, ci), w) || '#fff' : catColor(doc, doc.cats[ci])}"></i>${ci < 0 ? L('Monogràfic', 'Monográfico') + ' «' : ''}${esc(bagN(ci))}${ci < 0 ? '»' : off ? L(', ara no surt al llibre. Clica-hi per posar-l’hi.', ', ahora no sale en el libro. Haz clic para ponerla.') : n < 0 ? L(', al llibre', ', en el libro') : `, p. ${n + 1}`}</span></span></button>`; }).join('')
+    + (exact || mv.on && !curM() ? '' : `<button class="bt sm" data-act="findadd">${L('Afegeix', 'Añade')} «${v}»</button>`);
   hydrate(r); r.hidden = false; $('#find').setAttribute('aria-expanded', 'true');
 }
 function findShut() { $('#fr').hidden = true; $('#find').setAttribute('aria-expanded', 'false'); $('#find').removeAttribute('aria-activedescendant'); }
 function findPick(i) { fnI = i; $$('#fr [role=option]').forEach((b, n) => { b.setAttribute('aria-selected', n === i); if (n === i) b.scrollIntoView({ block: 'nearest' }); }); $('#find').setAttribute('aria-activedescendant', 'fo' + i); }
 /* Va fins a la casella i la fa ressaltar una estona. */
 function flash(s) {
-  const n = pageOf(s), w = doc.cats[s.ci].w[s.wi]; if (n < 0) return; const c = pages[n].cells.find(c => c.it === w), sec = secOf(n), b = $('#pages');
+  const n = pageOf(s), w = word(s); if (n < 0) return; const c = pages[n].cells.find(c => c.it === w), sec = secOf(n), b = $('#pages');
   const y = sec.offsetTop - b.offsetTop + (c.y + c.h / 2) * sec.firstChild.offsetHeight / pages[n].H - b.clientHeight / 2; b.scrollTo({ top: y, behavior: Math.abs(y - b.scrollTop) > 4000 || calm.matches ? 'auto' : 'smooth' });
   sec._d = 1; draw(sec); const el = tiles.get('w' + w.z); if (!el) return; $$('.c.hit').forEach(x => x.classList.remove('hit')); void el.offsetWidth; el.classList.add('hit'); clearTimeout(el._f); el._f = setTimeout(() => el.classList.remove('hit'), 4200);
 }
 function found(i) {
   const f = fnL[i]; if (!f) return; const [, off, ci, wi, w] = f, s = { ci, wi }; findShut(); if (document.body.dataset.view !== 'pages') setView('pages');
   if (off) { commit(() => { w.off = 0; doc.cats[ci].on = 1; }, '', true); panel(); toast(L(`«${mainT(w, doc)}» torna a sortir al llibre`, `«${mainT(w, doc)}» vuelve a salir en el libro`)); }
-  if (av.on) { if (!avShow(s)) toast(L('Aquesta paraula no surt a cap tauler.', 'Esta palabra no sale en ningún tablero.')); } else flash(s);
+  if (av.on) { if (!avShow(s)) toast(L('Aquesta paraula no surt a cap tauler.', 'Esta palabra no sale en ningún tablero.')); return; }
+  if (ci < 0) { if (curM() !== doc.monos[~ci]) goView('mono', doc.monos[~ci].id); } else if (mv.on) goView('book'); flash(locate(w));
 }
 
 /* ---------- documents ---------- */
@@ -442,7 +461,7 @@ const EXT = '.cace', NN = () => L('Sense nom', 'Sin nombre');
 const FSA = () => !DL && !!self.showSaveFilePicker && self.top === self, TYPES = () => [{ description: L('Document del Generador CACE', 'Documento del Generador CACE'), accept: { 'application/x-cace': [EXT] } }];
 const fileBlob = d => new Blob([JSON.stringify({ app: 'Generador CACE', ...pack(d) })], { type: 'application/x-cace' });
 async function useDoc(d, o = {}) {
-  if (saveT) await keep(); doc = mark(d); sel = null; Object.assign(av, { id: 'home', back: [], bar: [], core: '' }); undoS = []; redoS = []; lastKey = ''; open.clear(); fileH = o.h || null; onDisk = !!o.disk; dirty = !!o.dirty;
+  if (saveT) await keep(); doc = mark(d); sel = null; const solo = d.solo; delete d.solo; Object.assign(mv, { id: solo && d.monos.length === 1 ? d.monos[0].id : '', tab: 'mono', ask: '', y: 0 }); if (solo) { av.on = false; mv.on = true; avTabs(); } Object.assign(av, { id: 'home', back: [], bar: [], core: '' }); undoS = []; redoS = []; lastKey = ''; open.clear(); fileH = o.h || null; onDisk = !!o.disk; dirty = !!o.dirty;
   try { await prepare(doc); } catch (e) { console.warn(e); }
   $('#name').value = d.name; status(); refresh(); panel(); $('#pages').scrollTop = 0; if (av.on) avPrep();
 }
@@ -473,33 +492,67 @@ async function recents() {
 }
 const hideResume = () => { $('#resume').hidden = true; };
 
-/* Exportació */
-let xf = 'pdf', xArial = 1, outFile = null;
-const FMT = () => ({ pdf: ['PDF', L('El més fidel i el millor per imprimir.', 'El más fiel y el mejor para imprimir.')], pptx: ['PowerPoint', L('Una diapositiva per pàgina. Tot es pot moure i editar.', 'Una diapositiva por página. Todo se puede mover y editar.')], docx: ['Word', L('Editable, amb caselles que mai no canvien de mida.', 'Editable, con casillas que nunca cambian de tamaño.')], grd: ['Asterics AAC', L('Taulers per a un comunicador electrònic.', 'Tableros para un comunicador electrónico.')] });
+/* Exportació. xs diu què s'exporta: tot ('all'), només el llibre ('book'), només els monogràfics ('monos') o només el que hi ha obert ('one'). */
+let xf = 'pdf', xs = 'all', xHow = 'add', xArial = 1, outFile = null;
+const MIME = { pdf: 'application/pdf', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', zip: 'application/zip' };
+const FMT = () => ({ pdf: ['PDF', L('El més fidel i el millor per imprimir.', 'El más fiel y el mejor para imprimir.')], pptx: ['PowerPoint', L('Una diapositiva per pàgina. Tot es pot moure i editar.', 'Una diapositiva por página. Todo se puede mover y editar.')], docx: ['Word', L('Editable, amb caselles que mai no canvien de mida.', 'Editable, con casillas que nunca cambian de tamaño.')], grd: ['Asterics AAC', L('Taulers per a un comunicador electrònic.', 'Tableros para un comunicador electrónico.')], zip: [L('Tots els formats, en un ZIP', 'Todos los formatos, en un ZIP'), L('PDF, PowerPoint, Word, Asterics AAC i el document .cace, organitzats en carpetes.', 'PDF, PowerPoint, Word, Asterics AAC y el documento .cace, organizados en carpetas.')] });
+const openM = () => curM() || av.on && doc.monos.find(m => m.id === avBoard().mono) || null; // el monogràfic que es veu ara
+function xScope() { const l = monoOrder(doc).map(m => m.id), m = xs === 'one' && openM(); return !l.length || xs === 'book' ? { book: 1, monos: [] } : m ? { book: 0, monos: [m.id] } : { book: xs === 'monos' ? 0 : 1, monos: l }; }
+const docN = () => doc.name || bookTitle(doc), xName = sc => sc.book ? docN() : sc.monos.length === 1 ? monoN(doc.monos.find(m => m.id === sc.monos[0])) : (doc.name ? doc.name + ' - ' : '') + L('Monogràfics', 'Monográficos');
 function exportDlg() {
-  outFile = null; const s = doc.set, n = nLack(), sw = (k, l, on, act) => `<div class="row"><span id="x-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="x-${k}" aria-checked="${!!on}" data-act="${act}" data-k="${k}"></button></div>`;
-  dialog('exp', L('Exporta', 'Exporta'), `<div class="fmt" role="group" aria-label="${L('Format del fitxer', 'Formato del archivo')}">${Object.entries(FMT()).map(([k, [n, d]]) => `<button data-act="xf" data-v="${k}" aria-pressed="${xf === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
-    ${xf === 'grd' ? astExp() : `${n ? `<p class="mut">${L(`Falten ${n} traduccions: aquestes caselles sortiran només en ${langName(s.l1).toLowerCase()}.`, `Faltan ${n} traducciones: esas casillas saldrán solo en ${langName(s.l1).toLowerCase()}.`)}</p>` : ''}
-    ${xf === 'pdf' ? `<h3>${L('Pàgines per full', 'Páginas por hoja')}</h3>${seg('impose', [[1, L('Una', 'Una')], [2, L('Dues de costat', 'Dos en paralelo')], [3, L('Llibret per plegar', 'Librito para plegar')]], L('Pàgines per full', 'Páginas por hoja'))}${s.impose === 3 ? `<p class="mut">${L('Imprimeix a doble cara, girant pel costat curt. Després plega els fulls pel mig i grapa’ls.', 'Imprime a doble cara, girando por el lado corto. Después pliega las hojas por la mitad y grápalas.')}</p>` : ''}` : sw('arial', L('Fes servir la lletra Arial, que és a tots els ordinadors', 'Usa la letra Arial, que está en todos los ordenadores'), xArial, 'xar')}
+  outFile = null; const s = doc.set, sc = xScope(), n = s.l2 && s.l2 !== s.l1 ? nLack(sc) : 0, m = openM(), sw = (k, l, on, act) => `<div class="row"><span id="x-${k}">${l}</span><button class="sws" role="switch" aria-labelledby="x-${k}" aria-checked="${!!on}" data-act="${act}" data-k="${k}"></button></div>`;
+  const now = sc.monos.length && !sc.book ? sc.monos.length === 1 && m && xs === 'one' ? 'one' : 'monos' : sc.monos.length ? 'all' : 'book', opts = [['all', L('Tot', 'Todo')], ['book', L('Només el llibre', 'Solo el libro')], ['monos', L('Només els monogràfics', 'Solo los monográficos')], ...(m ? [['one', L('Només', 'Solo') + ' «' + esc(monoN(m)) + '»']] : [])];
+  const pgs = sc.monos.length && (sc.book || sc.monos.length > 1) && xf === 'pptx' && new Set([...(sc.book ? [s] : []), ...sc.monos.map(id => mset(doc, doc.monos.find(m => m.id === id)))].map(S => S.size + S.ori)).size > 1;
+  dialog('exp', L('Exporta', 'Exporta'), `${doc.monos.length ? `<div class="seg wr" role="group" aria-label="${L('Què s’exporta', 'Qué se exporta')}">${opts.map(([v, t]) => `<button data-act="xs" data-v="${v}" aria-pressed="${now === v}">${t}</button>`).join('')}</div>` : ''}<div class="fmt" role="group" aria-label="${L('Format del fitxer', 'Formato del archivo')}">${Object.entries(FMT()).map(([k, [n, d]]) => `<button data-act="xf" data-v="${k}" aria-pressed="${xf === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+    ${xf === 'grd' ? astExp(sc) : `${xf === 'zip' ? zipTree(sc) : ''}${n ? `<p class="mut">${L(`Falten ${n} traduccions: aquestes caselles sortiran només en ${langName(s.l1).toLowerCase()}.`, `Faltan ${n} traducciones: esas casillas saldrán solo en ${langName(s.l1).toLowerCase()}.`)}</p>` : ''}
+    ${xf === 'pdf' && sc.book ? `<h3>${L('Pàgines per full', 'Páginas por hoja')}</h3>${seg('impose', [[1, L('Una', 'Una')], [2, L('Dues de costat', 'Dos en paralelo')], [3, L('Llibret per plegar', 'Librito para plegar')]], L('Pàgines per full', 'Páginas por hoja'))}${s.impose === 3 ? `<p class="mut">${L('Imprimeix a doble cara, girant pel costat curt. Després plega els fulls pel mig i grapa’ls.', 'Imprime a doble cara, girando por el lado corto. Después pliega las hojas por la mitad y grápalas.')}</p>` : ''}${s.impose > 1 && sc.monos.length ? `<p class="mut">${L('Els monogràfics van al final, cadascun en un full.', 'Los monográficos van al final, cada uno en una hoja.')}</p>` : ''}` : xf === 'pdf' ? '' : sw('arial', xf === 'zip' ? L('Al PowerPoint i al Word, lletra Arial, que és a tots els ordinadors', 'En PowerPoint y Word, letra Arial, que está en todos los ordenadores') : L('Fes servir la lletra Arial, que és a tots els ordinadors', 'Usa la letra Arial, que está en todos los ordenadores'), xArial, 'xar')}
+    ${pgs ? `<p class="mut">${L('Un PowerPoint només pot tenir una mida de diapositiva: les pàgines d’una altra mida hi surten centrades. Per tenir cada monogràfic a la seva mida, exporta’l sol o tria el ZIP.', 'Un PowerPoint solo puede tener un tamaño de diapositiva: las páginas de otro tamaño salen centradas. Para tener cada monográfico a su tamaño, expórtalo solo o elige el ZIP.')}</p>` : ''}
     ${sw('hd', L('Baixa els pictogrames d’ARASAAC en alta resolució', 'Descarga los pictogramas de ARASAAC en alta resolución'), s.hd, 'xhd')}<p class="mut">${L('Cal connexió a internet. Si no n’hi ha, es fan servir els de la llibreria de l’app, que tenen 192 píxels.', 'Hace falta conexión a internet. Si no hay, se usan los de la librería de la app, que tienen 192 píxeles.')}</p><div id="xp" role="status"></div>`}`,
-    `<button class="bt pri" data-act="xgo">${L('Crea el fitxer', 'Crea el archivo')} ${FMT()[xf][0]}</button>`);
+    `<button class="bt pri" data-act="xgo">${L('Crea el fitxer', 'Crea el archivo')} ${xf === 'zip' ? 'ZIP' : FMT()[xf][0]}</button>`);
 }
+const xFile = (f, sc, d, st, sg) => ({ pdf: makePDF, pptx: makePPTX, docx: makeDOCX }[f])(d, scopePages(d, sc, { out: 1, arial: f !== 'pdf' && xArial }), st, sg);
 async function runExport() {
   const go = $('[data-act=xgo]'), box = $('#xp'); go.disabled = true; $$('.fmt button,.seg button,.sws', dlg).forEach(b => b.disabled = true);
-  ctl = new AbortController(); const sg = ctl.signal; hdOK = hdOK || null;
+  ctl = new AbortController(); const sg = ctl.signal, sc = xScope(); hdOK = hdOK || null;
   box.innerHTML = `<progress max="1" value="0" aria-label="${L('Progrés', 'Progreso')}"></progress><p id="xs">${L('Preparant les imatges…', 'Preparando las imágenes…')}</p>`; let t = 0;
   const st = (d, n) => { const now = Date.now(); if (now - t > 80 || d === n) { t = now; $('progress', box).value = d / n; $('#xs').textContent = d < n ? L(`Preparant les imatges: ${d} de ${n}`, `Preparando las imágenes: ${d} de ${n}`) : L('Muntant el fitxer…', 'Montando el archivo…'); } };
+  const part = (d, n, name) => { $('progress', box).value = d / n; $('#xs').textContent = L(`Fitxer ${d + 1} de ${n}: ${name}`, `Archivo ${d + 1} de ${n}: ${name}`); };
   try {
-    await prepare(doc);
-    const r = xf === 'grd' ? await toGrd(doc, st, sg) : await ({ pdf: makePDF, pptx: makePPTX, docx: makeDOCX }[xf])(doc, layout(doc, { out: 1, arial: xf !== 'pdf' && xArial }), st, sg); if (sg.aborted) return;
-    const mime = { pdf: 'application/pdf', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', grd: DL ? 'text/plain' : 'application/octet-stream' }[xf];
-    outFile = { name: fname(doc.name || bookTitle(doc)) + (xf === 'grd' ? (doc.set.ast === 'stg' ? ' ST-G' : '') + (DL ? '.grd.txt' : '.grd') : '.' + xf), blob: new Blob([r.data], { type: mime }) };
-    const mb = (outFile.blob.size / 1048576).toLocaleString(UI, { maximumFractionDigits: 1 }), un = xf === 'grd' ? 'taulers' : xf === 'pptx' ? 'diapositives' : xf === 'pdf' && doc.set.impose > 1 ? 'fulls' : 'pàgines', un_ = { taulers: 'tableros', diapositives: 'diapositivas', fulls: 'hojas', pàgines: 'páginas' }[un];
-    box.innerHTML = `<p><b>${L('El fitxer és a punt.', 'El archivo está listo.')}</b> ${r.sheets} ${L(un, un_)}, ${mb} MB.</p>${r.low && doc.set.hd ? `<p class="mut">${r.hd ? r.low + L(' pictogrames no s’han pogut baixar i van', ' pictogramas no se han podido descargar y van') : L('No s’ha pogut arribar a arasaac.org: els pictogrames van', 'No se ha podido llegar a arasaac.org: los pictogramas van')} ${L('en resolució normal', 'en resolución normal')}.</p>` : ''}${r.lost ? `<p class="mut">${L(`Falten ${r.lost} imatges que no s’han pogut carregar.`, `Faltan ${r.lost} imágenes que no se han podido cargar.`)}</p>` : ''}`;
+    await prepare(doc); const d = { ...doc, name: xName(sc) };
+    const r = xf === 'zip' ? await makeZip(sc, part, sg) : xf === 'grd' ? await toGrd(doc, st, sg, sc, sc.book ? doc.set.aHow : xHow) : await xFile(xf, sc, d, st, sg); if (!r || sg.aborted) return;
+    outFile = { name: fname(d.name) + (xf === 'grd' ? (doc.set.ast === 'stg' ? ' ST-G' : '') + (DL ? '.grd.txt' : '.grd') : '.' + xf), blob: new Blob([r.data], { type: MIME[xf] || (DL ? 'text/plain' : 'application/octet-stream') }) };
+    const mb = (outFile.blob.size / 1048576).toLocaleString(UI, { maximumFractionDigits: 1 }), one = r.sheets === 1, un = xf === 'zip' ? (one ? L('fitxer', 'archivo') : L('fitxers', 'archivos')) : xf === 'grd' ? (one ? L('tauler', 'tablero') : L('taulers', 'tableros')) : xf === 'pptx' ? (one ? L('diapositiva', 'diapositiva') : L('diapositives', 'diapositivas')) : xf === 'pdf' && doc.set.impose > 1 && sc.book ? L('fulls', 'hojas') : one ? L('pàgina', 'página') : L('pàgines', 'páginas');
+    box.innerHTML = `<p><b>${L('El fitxer és a punt.', 'El archivo está listo.')}</b> ${r.sheets} ${un}, ${mb} MB.</p>${r.low && doc.set.hd ? `<p class="mut">${r.hd ? r.low + L(' pictogrames no s’han pogut baixar i van', ' pictogramas no se han podido descargar y van') : L('No s’ha pogut arribar a arasaac.org: els pictogrames van', 'No se ha podido llegar a arasaac.org: los pictogramas van')} ${L('en resolució normal', 'en resolución normal')}.</p>` : ''}${r.lost ? `<p class="mut">${L(`Falten ${r.lost} imatges que no s’han pogut carregar.`, `Faltan ${r.lost} imágenes que no se han podido cargar.`)}</p>` : ''}`;
     go.outerHTML = `<button class="bt pri" data-act="xsave">${L('Desa el fitxer', 'Guarda el archivo')}</button>`; $('[data-act=xsave]').focus(); if (!self.claude) saveFile(outFile);
   } catch (e) { if (!sg.aborted) { console.error(e); box.innerHTML = `<p>${L('No s’ha pogut crear el fitxer. Torna-ho a provar.', 'No se ha podido crear el archivo. Vuelve a probar.')}</p>`; go.disabled = false; } }
-  finally { ctl = null; pages = layout(doc); $$('.fmt button,.seg button,.sws', dlg).forEach(b => b.disabled = false); }
+  finally { ctl = null; pages = viewPages(); $$('.fmt button,.seg button,.sws', dlg).forEach(b => b.disabled = false); }
 }
+/* El ZIP: el document, el llibre, un joc de fitxers per a cada monogràfic, dins de la seva carpeta, i els taulers d'Asterics en els dos formats. Dona la llista de [camí, com es crea]. */
+function zipPlan(sc) {
+  const top = fname(xName(sc)), used = new Set(), uniq = p => { let q = p, n = 2; while (used.has(q.toLowerCase())) q = `${p} (${n++})`; used.add(q.toLowerCase()); return q; }, l = [], ms = sc.monos.map(id => doc.monos.find(m => m.id === id)), solo = !sc.book && ms.length === 1;
+  const add = (p, f, s, name) => l.push([p + '.' + f, (st, sg) => xFile(f, s, { ...doc, name }, st, sg)]), cace = (p, d) => l.push([p + EXT, async () => ({ data: new Uint8Array(await fileBlob(d()).arrayBuffer()) })]), grd = (p, ast, s, how) => l.push([p + '.grd', (st, sg) => toGrd({ ...doc, set: { ...doc.set, ast } }, st, sg, s, how)]);
+  cace(`${top}/${top}`, () => sc.book ? sc.monos.length ? doc : { ...doc, monos: [], folds: [] } : soloDoc(doc, ms));
+  if (sc.book) for (const f of ['pdf', 'pptx', 'docx']) add(`${top}/${L('Llibre', 'Libro')}/${top}`, f, { book: 1, monos: [] }, docN());
+  const M = solo ? top : `${top}/${L('Monogràfics', 'Monográficos')}`, dirs = new Map(doc.folds.map(f => [f.id, null]));
+  if (ms.length > 1) add(uniq(`${M}/${L('Tots els monogràfics', 'Todos los monográficos')}`), 'pdf', { book: 0, monos: sc.monos }, xName(sc));
+  for (const m of ms) {
+    const f = !solo && m.f && doc.folds.find(f => f.id === m.f); if (f && !dirs.get(f.id)) dirs.set(f.id, uniq(`${M}/${fname(foldN(f))}`)); const p = solo ? `${top}/${top}` : uniq(`${f ? dirs.get(f.id) : M}/${fname(monoN(m))}`), one = { book: 0, monos: [m.id] };
+    for (const f of ['pdf', 'pptx', 'docx']) add(p, f, one, monoN(m)); grd(p, doc.set.ast, one, 'add'); if (!solo) cace(p, () => soloDoc(doc, [m]));
+  }
+  if (!solo) for (const [ast, n] of [['normal', 'CACE'], ['stg', 'CACE ST-G']]) grd(`${top}/Asterics AAC/${top} (${n})`, ast, sc, sc.book ? doc.set.aHow : 'add');
+  return l;
+}
+const zipTree = sc => { const l = zipPlan(sc).map(x => x[0].split('/').slice(1)), m = new Map(); for (const p of l) { const d = p.slice(0, -1).join(' / '), [n, x] = [p[p.length - 1].replace(/\.\w+$/, ''), p[p.length - 1].split('.').pop()]; if (!m.has(d)) m.set(d, new Map()); const f = m.get(d); f.set(n, [...(f.get(n) || []), x]); } return `<details class="tree"><summary>${L(`${l.length + 1} fitxers, en carpetes`, `${l.length + 1} archivos, en carpetas`)}</summary><ul>${[...m].map(([d, f]) => `<li>${d ? `<b>${esc(d)}</b>` : ''}<ul>${[...f].map(([n, x]) => `<li>${esc(n)} <span class="mut">${x.join(', ')}</span></li>`).join('')}</ul></li>`).join('')}</ul></details>`; };
+async function makeZip(sc, part, sg) {
+  const l = zipPlan(sc), top = l[0][0].split('/')[0], files = [], r = { hd: 0, low: 0, lost: 0 };
+  for (const [i, [p, make]] of l.entries()) {
+    part(i, l.length, p.split('/').slice(1).join('/')); await new Promise(ok => setTimeout(ok)); const x = await make(() => {}, sg); if (!x || sg.aborted) return null;
+    files.push([p, x.data instanceof Blob ? new Uint8Array(await x.data.arrayBuffer()) : typeof x.data === 'string' || x.data instanceof Uint8Array ? x.data : new Uint8Array(x.data)]); for (const k in r) r[k] = Math.max(r[k], x[k] || 0);
+  }
+  files.push([`${top}/${L('LLEGEIX-ME', 'LEEME')}.txt`, zipNote(l.map(x => x[0]))]); const t = new Date(); return { data: await zip(files, t.getFullYear() - 1980 << 9 | t.getMonth() + 1 << 5 | t.getDate(), t.getHours() << 11 | t.getMinutes() << 5 | t.getSeconds() >> 1), sheets: files.length, ...r };
+}
+const zipNote = l => { const add = doc.set.aHow === 'add'; return ['Generador CACE', APP, '', L('Què hi ha en aquesta carpeta', 'Qué hay en esta carpeta'), ...l.map(p => '- ' + p.split('/').slice(1).join('/')), '',
+  L('.cace: document per obrir-lo o importar-lo amb el Generador CACE.', '.cace: documento para abrirlo o importarlo con el Generador CACE.'), L('.grd: taulers per a Asterics AAC.', '.grd: tableros para Asterics AAC.'), ...(l.some(p => /\/Asterics AAC\//.test(p)) ? ['', `${L('Els fitxers de la carpeta «Asterics AAC» són per', 'Los archivos de la carpeta «Asterics AAC» son para')} ${l.some(p => /\/(Llibre|Libro)\//.test(p)) && !add ? L('a un comunicador nou. Restaurar-los esborra tot el que hi hagi en aquell usuari.', 'un comunicador nuevo. Restaurarlos borra todo lo que haya en ese usuario.') : L('afegir-los a un comunicador que ja existeix («Importar dades personalitzades»).', 'añadirlos a un comunicador que ya existe («Importar tablero/s»).')}`] : []), ...(l.some(p => /\.grd$/.test(p) && !/\/Asterics AAC\//.test(p)) ? [L('Els .grd de cada monogràfic són per afegir-los a un comunicador que ja existeix («Importar dades personalitzades»).', 'Los .grd de cada monográfico son para añadirlos a un comunicador que ya existe («Importar tablero/s»).')] : []), '', tx(doc).cite, ''].join('\r\n'); };
 const fname = s => s.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'CACE';
 const DL = self.claude && claude.use ? claude.use('downloads').catch(() => null) : null; // dins de Claude, els fitxers es desen amb el seu permís
 async function saveFile({ name, blob }) { // diu si s'ha desat
@@ -516,14 +569,14 @@ const setLang = async (k, v) => { try { await loadLang(k === 'l2' ? v : 'es'); c
 const orderCats = fn => { const s = sel && word(sel); commit(fn); if (s) sel = locate(s); };
 const ACT = {
   undo: () => travel(undoS, redoS), redo: () => travel(redoS, undoS), menu: () => menu($('#menu').hidden),
-  view: d => setView(d.v), tab: d => { tab = d.v; sel = null; av.core = ''; if (av.on) avDraw(); markSel(); panel(); $('#panel').scrollTop = 0; setView('edit'); },
-  zoom: d => { zoom = Math.max(220, Math.min(1500, zoom * (d.d > 0 ? 1.25 : .8))); setZoom(); },
+  view: d => setView(d.v), tab: d => { if (mv.on) mv.tab = d.v; else tab = d.v; sel = null; av.core = ''; if (av.on) avDraw(); markSel(); panel(); $('#panel').scrollTop = 0; setView('edit'); },
+  zoom: d => { if (curM()) { mv.z = Math.max(.4, Math.min(3, mv.z * (d.d > 0 ? 1.25 : .8))); return mvZoom(); } zoom = Math.max(220, Math.min(1500, zoom * (d.d > 0 ? 1.25 : .8))); setZoom(); },
   info: () => dialog('info', 'Sobre el Generador CACE', infoHTML()),
   theme: () => { setTheme(tema() === 'fosc' ? 'clar' : 'fosc'); head(); status(); $('[data-act=theme]').focus(); },
-  ui: d => { UI = d.v; ls.set('gcace-ui', UI); head(); avTabs(); resumeBar(); novaBar(); status(); panel(); if (!dirty && !onDisk && doc.set.l1 !== UI) { doc.set.l1 = UI; } secs.forEach(s => { s._d = 1; }); refresh(); panel(); $(`[data-act=ui][data-v=${UI}]`).focus(); },
-  sw: d => { commit(() => { doc.set[d.k] = doc.set[d.k] ? 0 : 1; }); panel(); },
-  set: d => { if (d.k === 'l1') return setLang('l1', d.v); commit(() => { doc.set[d.k] = num(d.v); }); dKind === 'exp' ? exportDlg() : panel(); },
-  step: d => { commit(() => { if (d.k[0] === 'x') { const c = doc.cats[+d.k.slice(1)]; c.extra = Math.max(0, Math.min(20, (c.extra || 0) + +d.d)); } else doc.set[d.k] = Math.max(lim[d.k][0], Math.min(lim[d.k][1], doc.set[d.k] + +d.d)); }); panel(); },
+  ui: d => { UI = d.v; ls.set('gcace-ui', UI); head(); avTabs(); mvDraw(); resumeBar(); novaBar(); status(); panel(); if (!dirty && !onDisk && doc.set.l1 !== UI) { doc.set.l1 = UI; } secs.forEach(s => { s._d = 1; }); refresh(); panel(); $(`[data-act=ui][data-v=${UI}]`).focus(); },
+  sw: d => { commit(() => { const S = SS(d.k); S[d.k] = S[d.k] ? 0 : 1; }); panel(); },
+  set: d => { if (d.k === 'l1') return setLang('l1', d.v); commit(() => { SS(d.k)[d.k] = num(d.v); }); dKind === 'exp' ? exportDlg() : panel(); },
+  step: d => { commit(() => { if (d.k[0] === 'x') { const c = doc.cats[+d.k.slice(1)]; c.extra = Math.max(0, Math.min(20, (c.extra || 0) + +d.d)); } else if (SS(d.k) !== doc.set) regrid(curM(), d.k, curM().set[d.k] + +d.d); else doc.set[d.k] = Math.max(lim[d.k][0], Math.min(lim[d.k][1], doc.set[d.k] + +d.d)); }); panel(); },
   tpl: d => { commit(() => Object.assign(doc.set, TPL()[d.v])); panel(); }, review: () => { rvAll = false; review(); }, rvf: d => { rvAll = !!+d.v; review(); },
   cats: d => { commit(() => doc.cats.forEach(c => { c.on = +d.v; })); panel(); }, caton: d => { commit(() => { doc.cats[d.ci].on ^= 1; }); panel(); },
   org: d => { const s = sel && word(sel), had = av.on && av.id; commit(() => regroup(doc, +d.v)); if (s) sel = locate(s); if (had && !av.B.some(b => b.id === had)) avGo('home', true); panel(); markSel(); },
@@ -532,19 +585,19 @@ const ACT = {
   bw: d => { commit(() => bwAll(doc, +d.v)); panel(); }, cbw: d => { commit(() => bwCatTo(doc, doc.cats[d.ci], +d.v)); panel(); },
   hid: d => { commit(() => doc.cats[d.ci].w.forEach(w => { if (+d.v) w.h = 1; else delete w.h; })); panel(); },
   newcat: () => { const id = uid(); filter = ''; commit(() => doc.cats.push({ id, tr: { [doc.set.l1]: doc.set.l1 === 'es' ? 'Categoría nueva' : 'Categoria nova' }, p: 6892, c0: '#A8DDD0', c1: '#A8DDD0', on: 1, a: 1, w: [] })); open.add(id); panel(); const i = $(`[data-in=catn][data-ci="${doc.cats.length - 1}"]`); i.scrollIntoView({ block: 'center' }); i.focus(); i.select(); goPage(pages.findIndex(p => p.ci === doc.cats.length - 1)); },
-  delcat: d => { commit(() => doc.cats.splice(+d.ci, 1)); panel(); toast(L('S’ha eliminat la categoria. Ho pots desfer.', 'Se ha eliminado la categoría. Lo puedes deshacer.')); }, nocol: d => { commit(() => { delete doc.cats[d.ci].col; }); panel(); },
+  delcat: d => { commit(() => { const c = doc.cats[d.ci]; for (const m of doc.monos) for (const w of m.w) if (w.c === c.id) { delete w.c; if (w.col === undefined && m.set.key === 'llibre') w.col = catColor(doc, c); } doc.cats.splice(+d.ci, 1); }); panel(); toast(L('S’ha eliminat la categoria. Ho pots desfer.', 'Se ha eliminado la categoría. Lo puedes deshacer.')); }, nocol: d => { commit(() => { delete doc.cats[d.ci].col; }); panel(); },
   add: d => picker({ ci: +d.ci }), word: d => { const s = { ci: +d.ci, wi: +d.wi }; av.core = ''; if (av.on) { select(s); avShow(s); } else select(s, true); },
-  ...AACT, ...IACT, unsel: () => { av.core = ''; select(null); if (av.on) avDraw(); }, chg: () => picker({ ...sel }), up: () => { const s = { ...sel }; askFiles(false, f => takeFiles(f, s)); },
-  wsw: d => { commit(() => { const w = word(sel), c = doc.cats[sel.ci]; if (d.k === 'bw') setBw(w, bwOf(doc.set, c, w) ? 0 : 1, bwCat(doc.set, c)); else if (w[d.k]) delete w[d.k]; else w[d.k] = 1; }, '', d.k === 'g' || d.k === 'np'); panel(); }, mv: d => { const at = nextTo(d.d), n = pageOf(sel); if (!at) return; move({ ...sel }, sel.ci, at); if (av.on) { if (avBoard().q !== at[0]) avShow(sel); } else if (pageOf(sel) !== n) goPage(pageOf(sel)); },
+  ...AACT, ...IACT, ...MACT, picoff: () => { commit(() => { delete iconFor(pk.icon).p; }); dlg.close(); panel(); }, unsel: () => { av.core = ''; select(null); if (av.on) avDraw(); }, chg: () => picker({ ...sel }), up: () => { const s = { ...sel }; askFiles(false, f => takeFiles(f, s)); },
+  wsw: d => { commit(() => { const w = word(sel), c = bag(doc, sel.ci), S = setOf(sel.ci); if (d.k === 'bw') setBw(w, bwOf(S, c, w) ? 0 : 1, bwCat(S, c)); else if (w[d.k]) delete w[d.k]; else w[d.k] = 1; }, '', d.k === 'g' || d.k === 'np'); panel(); }, mv: d => { const at = nextTo(d.d), n = pageOf(sel); if (!at) return; move({ ...sel }, sel.ci, at); if (av.on) { if (avBoard().q !== at[0]) avShow(sel); } else if (pageOf(sel) !== n) goPage(pageOf(sel)); },
   use2: () => { const w = word(sel); commit(() => setT(w, doc.set.l2, tr(doc.set.l2, idxOf(w)))); panel(); },
-  addafter: () => picker({ ci: sel.ci, after: word(sel) }), blankafter: () => { commit(() => doc.cats[sel.ci].w.splice(sel.wi + 1, 0, { ...hole(gridOf(sel.ci)), b: 2 }), '', true); panel(); },
+  addafter: () => picker({ ci: sel.ci, after: word(sel) }), blankafter: () => { commit(() => bag(doc, sel.ci).w.splice(sel.wi + 1, 0, { ...hole(gridOf(sel.ci)), b: 2 }), '', true); panel(); },
   reset: () => { commit(() => { const w = word(sel), { t, ...b } = baseOf(w); setSrc(w, b); delete w.off; delete w.tr; delete w.au; }); panel(); },
-  rm: () => { const w = word(sel); commit(() => { if (w.k) offOn(doc.cats[sel.ci], w, 1); else leave(sel.ci, w); sel = null; }, '', true); panel(); toast(L('S’ha tret la casella. Ho pots desfer.', 'Se ha quitado la casilla. Lo puedes deshacer.')); },
-  rmkeep: () => { const w = word(sel), c = doc.cats[sel.ci], S = gridOf(sel.ci); commit(() => { if (w.k) { w.off = 1; c.w.splice(sel.wi + 1, 0, hole(S)); } else trade(c.w, sel.wi, hole(S)); tidy(c, S); sel = null; }, '', true); panel(); toast(L('S’ha tret la casella i el lloc ha quedat en blanc. Ho pots desfer.', 'Se ha quitado la casilla y el hueco ha quedado en blanco. Lo puedes deshacer.')); },
-  unhole: () => { const { ci, hole: i } = pk; dlg.close(); commit(() => { pluck(doc.cats[ci].w, i); tidy(doc.cats[ci], gridOf(ci)); }, '', true); panel(); },
+  rm: () => { const w = word(sel); commit(() => { if (w.k && sel.ci >= 0) offOn(doc.cats[sel.ci], w, 1); else leave(sel.ci, w); sel = null; }, '', true); panel(); toast(L('S’ha tret la casella. Ho pots desfer.', 'Se ha quitado la casilla. Lo puedes deshacer.')); },
+  rmkeep: () => { const w = word(sel), c = bag(doc, sel.ci), S = gridOf(sel.ci); commit(() => { if (w.k && sel.ci >= 0) { w.off = 1; c.w.splice(sel.wi + 1, 0, hole(S)); } else trade(c.w, sel.wi, hole(S)); tidy(c, S); sel = null; }, '', true); panel(); toast(L('S’ha tret la casella i el lloc ha quedat en blanc. Ho pots desfer.', 'Se ha quitado la casilla y el hueco ha quedado en blanco. Lo puedes deshacer.')); },
+  unhole: () => { const { ci, hole: i } = pk; dlg.close(); commit(() => { pluck(bag(doc, ci).w, i); tidy(bag(doc, ci), gridOf(ci)); }, '', true); panel(); },
   noholes: d => { commit(() => { const l = doc.cats[d.ci].w; for (let i = l.length - 1; i >= 0; i--) if (l[i].b) pluck(l, i); }, '', true); panel(); },
   photo: () => askFiles(false, f => takeFiles(f, { photo: 1 })), nophoto: () => { commit(() => { delete doc.pers.photo; }); panel(); },
-  close: () => dlg.close(), export: exportDlg,
+  close: () => dlg.close(), export: () => { xs = mv.on ? curM() ? 'one' : 'monos' : 'all'; exportDlg(); },
   pp: d => { const id = +d.v; putWord(labelNow(id), { p: id }); }, pmore: () => { pkN += 60; const y = $('.db', dlg).scrollTop; results(''); $('.db', dlg).scrollTop = y; },
   ptxt: () => { const t = ($('#pl').value || $('#pq').value).trim(); if (!t) return $('#pl').focus(); putWord(t, { x: 1 }); },
   pup: () => askFiles(pk.wi === undefined, async f => { if (await takeFiles(f, pk) && pk.wi !== undefined) dlg.close(); }),
@@ -554,7 +607,7 @@ const ACT = {
   },
   new: async () => { const was = dirty; await useDoc(newDoc()); hideResume(); if (was) toast(L('El document anterior és a «Documents recents».', 'El documento anterior está en «Documentos recientes».')); },
   open: () => askDoc(openFile), save: () => saveDoc(false), saveas: () => saveDoc(true), savename: () => { const v = $('#sn').value.trim(); if (!v) return $('#sn').focus(); doc.name = v; $('#name').value = v; dlg.close(); saveFile({ name: fname(v) + EXT + (DL ? '.json' : ''), blob: fileBlob(doc) }).then(ok => { if (ok) done_(); }); },
-  found: d => found(+d.v), findadd: () => { const q = $('#find').value.trim(); findShut(); const p = pages[+$('#goto').value] || {}, ci = p.kind === 'cat' ? p.ci : doc.cats.length - 1; picker({ ci }).then(() => { const i = $('#pq'); i.value = q; $('#pl').value = q; runSearch(); }); },
+  found: d => found(+d.v), findadd: () => { const q = $('#find').value.trim(); findShut(); const p = pages[+$('#goto').value] || {}, ci = curM() ? ~doc.monos.indexOf(curM()) : p.kind === 'cat' ? p.ci : doc.cats.length - 1; picker({ ci }).then(() => { const i = $('#pq'); i.value = q; $('#pl').value = q; runSearch(); }); },
   recent: () => { armed = ''; recents(); }, ro: async d => { const x = await getDoc(d.v); if (x) { await useDoc(clean(x), { dirty: true }); hideResume(); dlg.close(); } },
   rx: async d => { if (armed !== d.v) { armed = d.v; return recents(); } armed = ''; await delDoc(d.v); recents(); },
   resume: async d => { hideResume(); const x = await getDoc(d.v); if (x) useDoc(clean(x), { dirty: true }); }, noresume: hideResume,
@@ -567,7 +620,7 @@ const ACT = {
     commit(() => l.forEach(c => { const o = JSON.parse(JSON.stringify(c)), t = o.tr || {}; for (const k of ['ca', 'es', doc.set.l2]) { const x = k && catT(c, k); if (x) t[k] = x; } setBw(o, bwCat(impD.set, c), doc.set.bw); doc.cats.push({ ...o, id: uid(), tr: t, a: 1, on: 1, w: o.w.map(w => ({ ...w, z: zN++ })) }); }));
     dlg.close(); tab = 'vocab'; panel(); toast(l.length === 1 ? L('S’ha importat 1 categoria', 'Se ha importado 1 categoría') : L(`S’han importat ${l.length} categories`, `Se han importado ${l.length} categorías`)); goPage(pages.findIndex(p => p.ci === doc.cats.length - l.length));
   },
-  xf: d => { xf = d.v; exportDlg(); }, xar: () => { xArial ^= 1; exportDlg(); }, xhd: () => { doc.set.hd ^= 1; later(); exportDlg(); }, xgo: runExport, xsave: () => outFile && saveFile(outFile),
+  xf: d => { xf = d.v; exportDlg(); }, xs: d => { xs = d.v; exportDlg(); }, xhow: d => { xHow = d.v; exportDlg(); }, xar: () => { xArial ^= 1; exportDlg(); }, xhd: () => { doc.set.hd ^= 1; later(); exportDlg(); }, xgo: runExport, xsave: () => outFile && saveFile(outFile),
 };
 let mute = 0; // després d'arrossegar, el clic que fa el navegador no compta
 document.addEventListener('click', e => {
@@ -579,15 +632,15 @@ document.addEventListener('click', e => {
 const spotOf = c => ({ ci: +c.dataset.ci, at: c.dataset.at.split(',').map(Number), ...(c.dataset.hole === undefined ? {} : { hole: +c.dataset.hole }) });
 function hitCell(c) { c.dataset.wi !== undefined ? select({ ci: +c.dataset.ci, wi: +c.dataset.wi }) : picker(spotOf(c)); }
 const INP = {
-  ...AINP, ...IINP,
-  set: (d, v, i) => { commit(() => { doc.set[d.k] = d.k === 'size' || d.k === 'font' ? v : +v; }, d.k); const o = i.nextElementSibling; if (o && o.className === 'un') o.textContent = unit(d.k, +v); }, l2: (d, v) => setLang('l2', v),
+  ...AINP, ...IINP, ...MINP,
+  set: (d, v, i) => { commit(() => { SS(d.k)[d.k] = d.k === 'size' || d.k === 'font' ? v : +v; }, d.k); const o = i.nextElementSibling; if (o && o.className === 'un') o.textContent = unit(d.k, +v); }, l2: (d, v) => setLang('l2', v),
   flt: (d, v) => { filter = v; $('#cl').innerHTML = catList(); hydrate($('#cl')); },
   pers: (d, v) => commit(() => { doc.pers[d.k] = v; }, 'p' + d.k), catn: (d, v, i) => { const c = doc.cats[d.ci], l = doc.set.l1; commit(() => { setT(c, l, v, catBase(c, l)); }, 'cn' + d.ci); i.closest('details').querySelector('b').textContent = v; },
   catn2: (d, v) => { const c = doc.cats[d.ci], l = doc.set.l2; commit(() => { setT(c, l, v, catBase(c, l)); }, 'c2' + d.ci); },
   catc: (d, v, i) => { commit(() => { doc.cats[d.ci].col = v; }, 'cc' + d.ci); i.closest('details').querySelector('.dot').style.background = v; },
   won: (d, v, i) => { const c = doc.cats[d.ci], w = c.w[d.wi], b = c.w.some(x => x.b); commit(() => offOn(c, w, !i.checked), '', true); if (b) { panel(); return $(`[data-in=won][data-ci="${d.ci}"][data-wi="${c.w.indexOf(w)}"]`)?.focus({ preventScroll: true }); } i.closest('details').querySelector('summary .mut').textContent = doc.cats[d.ci].w.filter(w => !w.off && !w.b).length; },
-  wt: (d, v) => { const w = word(sel), l = doc.set.l1; commit(() => setT(w, l, v, tr(l, idxOf(w))), 'wt' + w.z); const i = $('#wt2'); if (i) { i.value = secT(w, doc); $('#h2').innerHTML = hint2(w); } fillSoon(); },
-  wt2: (d, v) => { const w = word(sel), l = doc.set.l2; commit(() => setT(w, l, v, tr(l, idxOf(w))), 'w2' + w.z); $('#h2').innerHTML = ''; }, rv: (d, v) => { const w = doc.cats[d.ci].w[d.wi], l = doc.set.l2; commit(() => setT(w, l, v, tr(l, idxOf(w))), 'rv' + w.z); },
+  wt: (d, v) => { const w = word(sel), l = doc.set.l1; commit(() => setT(w, l, v, tr(l, idxOf(w))), 'wt' + w.z); const i = $('#wt2'); if (i) { i.value = secT(w, doc); $('#h2').innerHTML = hint2(w); } if (sel.ci < 0) $('#bn').innerHTML = bookNote(doc.monos[~sel.ci], w); fillSoon(); },
+  wt2: (d, v) => { const w = word(sel), l = doc.set.l2; commit(() => setT(w, l, v, tr(l, idxOf(w))), 'w2' + w.z); $('#h2').innerHTML = ''; }, rv: (d, v) => { const w = word(d), l = doc.set.l2; commit(() => setT(w, l, v, tr(l, idxOf(w))), 'rv' + w.z); },
   wc: (d, v) => move({ ...sel }, +v),
   pq: (d, v) => { if ($('#pl') && !lbTouched) $('#pl').value = v; clearTimeout(pkT); pkT = setTimeout(async () => { await loadIndex(doc.set.l1); if (dKind === 'pick') runSearch(); }, 180); }, pl: (d, v) => { lbTouched = !!v; }, pc: (d, v) => { pk = { ci: +v }; $('[data-act=unhole]')?.remove(); },
 };
@@ -617,13 +670,14 @@ document.addEventListener('keydown', e => {
   if (cm && !dlg.open && !(t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' && !/^(checkbox|range|color)$/.test(t.type))) { if (k === 'z') { e.preventDefault(); e.shiftKey ? ACT.redo() : ACT.undo(); } if (k === 'y') { e.preventDefault(); ACT.redo(); } }
   if (e.key === 'Enter' && t.id === 'pq') { e.preventDefault(); $('#pr button')?.focus(); }
   if (e.key === 'Enter' && t.id === 'sn') { e.preventDefault(); ACT.savename(); }
-  if (e.key === 'Escape' && (sel || av.core) && !dlg.open) ACT.unsel();
+  if (e.key === 'Enter' && t.id === 'fnn') { e.preventDefault(); ACT.ans({ v: 'ok' }); }
+  if (e.key === 'Escape' && (sel || av.core) && !dlg.open && !askD.open) ACT.unsel();
 });
 
 /* ---------- moure caselles: cadascuna es queda on es deixa, i si el lloc és ocupat les altres es van fent lloc mentre s'arrossega ---------- */
 let drag = null, pre = null;
 document.addEventListener('pointerdown', e => {
-  if (e.button || drag || dlg.open || !e.isPrimary) return;
+  if (e.button || drag || dlg.open || askD.open || !e.isPrimary) return;
   const g = e.target.closest('.grip'); if (g) { e.preventDefault(); g.focus(); return catDown(e, g); }
   const c = e.target.closest('.c'); if (!c || c.dataset.wi === undefined) return;
   pre = { c, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' };
@@ -638,18 +692,18 @@ addEventListener('pointerup', end); addEventListener('pointercancel', end);
 addEventListener('touchmove', e => { if (drag || catD) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => { if (drag || pre && pre.touch) e.preventDefault(); });
 function lift(p) {
-  const ci = +p.c.dataset.ci, wi = +p.c.dataset.wi, w = doc.cats[ci] && doc.cats[ci].w[wi]; if (!w) return;
+  const ci = +p.c.dataset.ci, wi = +p.c.dataset.wi, w = word({ ci, wi }); if (!w) return;
   const r = p.c.getBoundingClientRect(), fly = document.createElement('div'); fly.className = 'fly'; fly.innerHTML = `<div>${p.c.firstChild.outerHTML}</div>`; fly.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.append(fly);
-  const flags = new Map(); for (const c of doc.cats) for (const x of c.w) if (x.g || x.np) flags.set(x, [x.g, x.np]);
-  drag = { w, id: p.id, x: p.x, y: p.y, x0: p.x, y0: p.y, r, fly, from: { ci, wi }, snap: snap(), base: doc.cats.map(c => c.w), flags, s: word(sel), slot: slotKey(ci, w) }; drag.home = drag.slot;
+  const flags = new Map(); for (const c of bags(doc)) for (const x of c.w) if (x.g || x.np) flags.set(x, [x.g, x.np]);
+  drag = { w, id: p.id, x: p.x, y: p.y, x0: p.x, y0: p.y, r, fly, from: { ci, wi }, snap: snap(), base: bags(doc).map(c => c.w), flags, s: word(sel), slot: slotKey(ci, w) }; drag.home = drag.slot;
   p.c.classList.add('gh'); document.body.classList.add('dragging'); fly.offsetWidth; fly.classList.add('up'); drag.raf = requestAnimationFrame(follow);
 }
 const slotKey = (ci, w) => { for (const p of pages) if (p.ci === ci) for (const c of p.cells) if (c.it === w) return ci + ':' + c.at; return ''; };
 /* Casella que hi ha sota el punter, segons la maquetació (no segons on es vegin les que encara es mouen). */
 function hit(x, y) {
   for (const s of vis) {
-    const p = pages[s._n]; if (!p || p.kind !== 'cat') continue; const r = s.firstChild.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
-    const k = p.W / r.width, mx = (x - r.left) * k, my = (y - r.top) * k, g = doc.set.gap / 2 + .5;
+    const p = pages[s._n]; if (!p || p.kind !== 'cat' && p.kind !== 'mono') continue; const r = s.firstChild.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    const k = p.W / r.width, mx = (x - r.left) * k, my = (y - r.top) * k, g = setOf(p.ci).gap / 2 + .5;
     return p.cells.find(c => !c.dead && mx >= c.x - g && mx <= c.x + c.w + g && my >= c.y - g && my <= c.y + c.h + g) || null;
   }
   return null;
@@ -663,11 +717,11 @@ function follow() {
   if (d.next !== d.slot && performance.now() - d.t > 65) aim(); // una mica de calma: si el punter només hi passa, no es mou res
   d.raf = requestAnimationFrame(follow);
 }
-function restore() { doc.cats.forEach((c, i) => { c.w = drag.base[i].slice(); }); for (const c of doc.cats) for (const x of c.w) { const f = drag.flags.get(x); if (x.g || x.np || f) { delete x.g; delete x.np; if (f) { if (f[0]) x.g = 1; if (f[1]) x.np = 1; } } } }
+function restore() { bags(doc).forEach((c, i) => { c.w = drag.base[i].slice(); }); for (const c of bags(doc)) for (const x of c.w) { const f = drag.flags.get(x); if (x.g || x.np || f) { delete x.g; delete x.np; if (f) { if (f[0]) x.g = 1; if (f[1]) x.np = 1; } } } }
 /* Posa la casella al lloc que hi ha sota el punter, sigui buit o ocupat. */
 function aim() {
-  const d = drag, c = d.cell, S = doc.set; d.slot = d.next; if (!c) return; restore();
-  if (d.slot !== d.home) { if (c.ci === d.from.ci) moveTo(doc.cats[c.ci], d.w, c.at, S); else { leave(d.from.ci, d.w); putAt(doc.cats[c.ci], c.at, d.w, S); } }
+  const d = drag, c = d.cell; d.slot = d.next; if (!c) return; restore();
+  if (d.slot !== d.home) { const b = bag(doc, c.ci), S = setOf(c.ci); if (c.ci === d.from.ci) moveTo(b, d.w, c.at, S); else { leave(d.from.ci, d.w); putAt(b, c.at, d.w, S); } if (c.ci < 0) fitMono(b); }
   refresh(true);
 }
 function drop(cancel) {
@@ -716,7 +770,7 @@ document.addEventListener('dragover', e => { if (!hasF(e)) return; e.preventDefa
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) clr(); });
 document.addEventListener('drop', e => {
   if (!hasF(e)) return; e.preventDefault(); clr(); const fs = [...e.dataTransfer.files], dc = fs.find(f => /\.(cace|json)$/i.test(f.name)), c = e.target.closest('.c:not(.dead)');
-  if (dc && !dlg.open) return openFile(dc, null);
+  if (dc && !dlg.open) return mv.on ? dropDoc(dc) : openFile(dc, null);
   if (dKind === 'pick') { takeFiles(fs, pk).then(ok => { if (ok && pk.wi !== undefined) dlg.close(); }); return; }
   if (dlg.open) return; if (e.target.closest('.hot')) return takeFiles(fs, { photo: 1 }); if (!c) return;
   const s = { ci: +c.dataset.ci, wi: +c.dataset.wi }; takeFiles(fs, c.dataset.wi === undefined ? spotOf(c) : fs.length > 1 ? { ci: s.ci, after: word(s) } : s);
@@ -726,7 +780,7 @@ document.addEventListener('drop', e => {
 function setTheme(t) { document.documentElement.dataset.tema = t; ls.set('gcace-tema', t); }
 let zoom = 520, lastD = null; const setZoom = () => $('#pages').style.setProperty('--z', zoom + 'px');
 (async () => {
-  if (ls.get('gcace-ui') === 'es') UI = 'es'; document.documentElement.dataset.tema = ls.get('gcace-tema') === 'fosc' ? 'fosc' : 'clar'; document.body.dataset.view = 'pages'; head(); avInit();
+  if (ls.get('gcace-ui') === 'es') UI = 'es'; document.documentElement.dataset.tema = ls.get('gcace-tema') === 'fosc' ? 'fosc' : 'clar'; document.body.dataset.view = 'pages'; head(); avInit(); mvInit();
   $('#pages').innerHTML = `<p class="load">${L('S’està carregant el vocabulari…', 'Se está cargando el vocabulario…')}</p>`;
   try { await Promise.all([loadFonts(), openDB(), loadLang('es'), ...['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'own', 'logo'].map(loadPack)]); } catch (e) { console.error(e); $('#pages').innerHTML = `<p class="load">${L('No s’ha pogut carregar l’app. Comprova que la carpeta estigui sencera i torna a obrir la pàgina.', 'No se ha podido cargar la app. Comprueba que la carpeta esté entera y vuelve a abrir la página.')}</p>`; return; }
   const w = $('#pages').clientWidth; zoom = w > 1100 ? Math.floor((w - 80) / 2) : Math.min(620, w - 24); zoom = Math.min(zoom, 620); setZoom(); await useDoc(newDoc());

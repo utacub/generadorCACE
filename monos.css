@@ -1,0 +1,33 @@
+/* Pestanya «Monogràfics» */
+#mono,#mbar{display:none}
+body[data-av=mono] #mbar{display:flex;align-items:center;gap:8px;min-width:0}#mbar .bt{display:inline-flex;align-items:center;gap:4px;padding-left:6px;flex:none}#mbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mbar select{width:auto;max-width:240px}
+body[data-av=mono] #goto{display:none}body[data-mo=list] #mono{display:block;flex:1;min-height:0;overflow:auto;padding:18px 20px 40px}body[data-mo=list] #pages,body[data-mo=list] .bar>.ic{display:none}body[data-mo=one] #pages{align-content:center}body[data-mo=one] #pages .pg{width:var(--z,520px);max-width:none;flex:none}
+/* biblioteca: carpetes i miniatures */
+.mf{margin-bottom:22px;border-radius:14px;padding:6px 8px 10px;border:2px dashed transparent}.mf.over{border-color:var(--pri);background:#ffffff2e}
+.mf header{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:34px;color:var(--ink)}.mf header>svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.mf header>.pic{width:34px;height:34px;padding:2px}.mf header h3{margin:0;font-size:17px;font-weight:800;color:var(--bgc)}.mf header:empty{display:none}
+.mf header input{flex:0 1 320px;width:auto;min-width:90px;font-size:17px;font-weight:800;border-color:transparent;background:#ffffff3d}.mf header input:hover,.mf header input:focus{background:var(--card);border-color:var(--ctl)}:root[data-tema=fosc] .mf header input{background:#ffffff12}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:16px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px #0f2f3733;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;text-align:left;padding:0;user-select:none;-webkit-user-select:none;min-width:0}.mc:hover{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}
+.mt{height:158px;background:var(--soft);display:grid;place-items:center;padding:9px;flex:none}.mt svg{display:block;max-width:100%;max-height:140px;background:#fff;box-shadow:0 1px 4px #0f2f3759;border-radius:2px}.mt svg{width:auto;height:140px}
+.ml{padding:8px 12px 10px}.ml b{display:block;font-weight:700;overflow-wrap:anywhere;line-height:1.3}
+.mc.new{align-items:center;justify-content:center;gap:8px;min-height:216px;background:none;border:2px dashed var(--ctl);box-shadow:none;color:var(--ink);font-weight:700}.mc.new svg{width:30px;height:30px;stroke:currentColor;stroke-width:2;stroke-linecap:round}.mc.new:hover{background:var(--card)}
+.mc.gh{opacity:.35}.mfly{position:fixed;z-index:70;pointer-events:none;box-shadow:0 14px 30px #0b1f2566}body.dragging .mc:hover{border-color:var(--line);box-shadow:none}
+.mz{max-width:620px;margin:9vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;box-shadow:var(--sh)}.mz h2{font-size:21px;margin-bottom:10px}
+/* panells */
+.kl{display:flex;flex-wrap:wrap;gap:5px 12px;margin:10px 0}.kd{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:1.25}.kd i,.kb i{width:18px;height:18px;border-radius:5px;border:1px solid #0004;flex:none}
+.ks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:4px 0 8px}.kb{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 7px;font-size:12.5px;font-weight:600;line-height:1.2;text-align:left;min-width:0;overflow-wrap:anywhere}.kb:hover{background:var(--sel)}.kb[aria-pressed=true]{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri);background:var(--sel)}
+.tp .pic{width:46px;height:46px;border:1px solid var(--line);padding:2px;display:block}
+.bnote{background:var(--sel);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13.5px}.bnote p{margin:0}.bnote .bt{margin:7px 4px 0 0}
+/* pregunta amb la previsualització de la casella */
+#ask{width:min(560px,calc(100vw - 24px))}#ask .df{justify-content:flex-start}.cmp{display:flex;flex-wrap:wrap;gap:16px;margin:14px 0 16px}.cmp figure{margin:0;width:124px;text-align:center}.cmp figcaption{font-size:13px;line-height:1.3;margin-top:6px;font-weight:600}.cmp figcaption .mut{font-weight:500}
+.chk{display:flex;gap:9px;align-items:center;cursor:pointer}
+.tl{display:flex;flex-direction:column;align-items:center;width:100%;aspect-ratio:1;border-radius:10px;padding:5px;gap:4px;overflow:hidden;font-family:Manrope,system-ui,sans-serif}.tl.bel{flex-direction:column-reverse}.tl b{font-size:12.5px;line-height:1.15;font-weight:600;overflow-wrap:anywhere;text-align:center}.tl i{flex:1;min-height:0;width:100%;display:block;background:#fff;border-radius:7px}.tl .pic{width:100%;height:100%;padding:2px;background:none}.tl.tx{justify-content:center}.tl.tx b{font-size:17px}
+/* cercador: el que ja és al llibre, primer */
+.res .rh{grid-column:1/-1;margin:6px 0 -2px;font-size:13.5px}.res .rh:first-child{margin-top:0}.res .tb{padding:5px;font-size:11.5px;background:var(--card);color:var(--mut)}.res .tb .tl{border-radius:8px}.res .tb .tl b{font-size:11.5px;color:inherit}
+/* exportació */
+.fmt [data-v=zip]{grid-column:1/-1}.seg.wr{flex-wrap:wrap;margin-top:2px}.seg.wr button{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tree{margin:0 0 12px;font-size:13.5px}.tree summary{cursor:pointer;font-weight:700;padding:4px 0}.tree ul{list-style:none;margin:2px 0 6px;padding-left:14px}.tree>ul{max-height:200px;overflow:auto;background:var(--soft);border-radius:10px;padding:9px 13px}.tree>ul>li>ul{padding-left:0}.tree li{overflow-wrap:anywhere}
+@media (max-width:860px){body[data-mo=list] #mono{padding:12px 12px 30px}.mf{padding:4px 2px 8px}.mg{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}.mt{height:124px}.mt svg{height:106px;max-height:106px}.mc.new{min-height:180px}}
+@media (max-width:640px){.mf header{flex-wrap:wrap}.mf header input{flex:1 1 60%}#vt button{padding:8px 4px;font-size:13.5px}#mbar select{max-width:170px}.mz{padding:18px}}
+/* en un monogràfic, els llocs lliures es veuen sempre (només a la pantalla) */
+body[data-mo=one] .c.e{outline:1.5px dashed #17676b59;outline-offset:-2px}body[data-mo=one] .c.e::after{opacity:.3;color:#17676b}body[data-mo=one] .c.e:hover::after,body[data-mo=one] .c.e:focus-visible::after{opacity:1}

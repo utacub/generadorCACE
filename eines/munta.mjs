@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url))), out = resolve(process.argv[2] || join(root, '_site'));
-const APP = ['index.html', 'manifest.webmanifest', 'app.css', 'asterics.css', 'js', 'lib', 'fonts', 'data', 'img'], DOCS = ['LICENSE', 'LLEGEIX-ME.txt'];
+const APP = ['index.html', 'manifest.webmanifest', 'app.css', 'asterics.css', 'monos.css', 'js', 'lib', 'fonts', 'data', 'img'], DOCS = ['LICENSE', 'LLEGEIX-ME.txt'];
 if ((root + '/').startsWith(out + '/')) throw new Error('Tria una carpeta buida, que no contingui l’app: ' + out);
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 for (const f of [...APP, ...DOCS]) cpSync(join(root, f), join(out, f), { recursive: true });

@@ -20,6 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="asterics.css">
+<link rel="stylesheet" href="monos.css">
 </head>
 <body>
 <header class="top"></header>
@@ -34,7 +35,7 @@
   <main id="work">
     <div id="vt" role="tablist"></div>
     <div class="bar">
-      <select id="goto"></select>
+      <select id="goto"></select><div id="mbar"></div>
       <div class="find"><input type="search" id="find" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fr"><div id="fr" role="listbox" hidden></div></div>
       <span id="count"></span><div id="abar"></div><span class="grow"></span>
       <button class="ic" data-act="zoom" data-d="-1"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -42,21 +43,25 @@
     </div>
     <div id="resume" hidden></div>
     <div id="pages"></div>
+    <div id="mono"></div>
     <div id="ast"></div>
   </main>
 </div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
+<dialog id="ask" aria-labelledby="at"></dialog>
 <div id="toast" role="status"></div>
 <input type="file" id="file" accept="image/*" hidden multiple>
 <input type="file" id="json" accept=".cace,.json,application/json" hidden>
 <script src="data/base.js"></script>
 <script src="js/langs.js"></script>
 <script src="js/model.js"></script>
+<script src="js/monos.js"></script>
 <script src="js/pictos.js"></script>
 <script src="js/render.js"></script>
 <script src="js/office.js"></script>
 <script src="js/asterics.js"></script>
 <script src="js/asterics-view.js"></script>
+<script src="js/monos-view.js"></script>
 <script src="js/info.js"></script>
 <script src="js/install.js"></script>
 <script src="js/app.js"></script>

@@ -36,7 +36,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 
 function newDoc(name = '') {
   const cats = CACE_BASE.cats.map(c => ({ id: c.id, p: c.p, c0: c.c0, c1: c.c1, on: 1, w: c.w.map(({ t, ...w }, i) => ({ ...w, k: c.id + '.' + i })) }));
-  return { v: 2, base: CACE_BASE.v, id: uid(), name, at: Date.now(), set: { ...DEFAULTS, l1: UI }, cats, imgs: {}, pers: {} };
+  return { v: 2, base: CACE_BASE.v, id: uid(), name, at: Date.now(), set: { ...DEFAULTS, l1: UI }, cats, monos: [], folds: [], imgs: {}, pers: {} };
 }
 
 /* ---------- les dues organitzacions del CACE: 20 i 15 categories ---------- */
@@ -241,6 +241,60 @@ function beside(cat, x, d, S) {
   for (let n = seat(o.at, S) + d; n >= 0 && n < P.n * S.rows * S.cols; n += d) { const at = spot(n, S); if (P.ok(at[1], at[2])) return at; } return null;
 }
 
+/* Mida del text d'una casella de tw × th. */
+const baseLab = (tw, th, S) => Math.max(LAB.min, Math.min(LAB.max, Math.min(tw * .1, th * .095))) * S.labScale;
+/* ---------- caselles d'una pàgina ----------
+   La fan servir el llibre i els monogràfics. o: doc, cat (llista de caselles), ci, S (opcions), q (pàgina), slots i ok (vegeu place), x, y, w, h (la zona de la graella), u, out (és per exportar),
+   empty (aspecte dels llocs buits) i look(casella) → { f: fons, s i sw: vora (sw 0, segons l'amplada), ink: text, box: 1 si el dibuix va sobre un requadre blanc }. */
+function grid(pg, { doc, cat, ci, S, q, slots, ok, x: gx, y: gy, w: gw, h: gh, u, out: hide, empty, look }) {
+  const E = pg.els, l1 = S.l1, l2 = S.l2 && S.l2 !== l1 ? S.l2 : '', F = FONTS[S.font], lw = F.w[S.bold ? 1 : 0], gap = Math.min(S.gap, gw / S.cols * .6, gh / S.rows * .6);
+  const tw = (gw - gap * (S.cols - 1)) / S.cols, th = (gh - gap * (S.rows - 1)) / S.rows;
+  const ip = Math.min(1.6 * u, tw * .05), size = baseLab(tw, th, S), rr = Math.min(S.radius, tw / 3, th / 3);
+  pg.tile = [tw, th];
+  const arc = d => d >= rr ? 0 : rr - Math.sqrt(rr * rr - (rr - d) ** 2); // el que la cantonada es menja a una distància d de la vora
+  const labX = Math.max(ip, arc(ip + size * .15) + .4), out = (a, b) => a < rr && b < rr && (rr - a) ** 2 + (rr - b) ** 2 > (rr - .3) ** 2;
+  const L1 = w => mainT(w, doc), L2 = w => l2 ? secT(w, doc) : '';
+  const fit1 = o => { const t = L1(o.it); return t ? fitLabel(show(t, S.upper, l1), S.font, lw, size, tw - 2 * labX, 3, l1) : null; };
+  const fit2 = o => { const t = L2(o.it); return t ? fitLabel(show(t, S.upper, l2), S.font, lw, size * .94, tw - 2 * labX, 3, l2) : null; };
+  for (let rI = 0; rI < S.rows; rI++) {
+    const row = [];
+    for (let cI = 0; cI < S.cols; cI++) row.push(slots[rI + ',' + cI]);
+    const lab = o => o && !(o.it.h && hide) && !o.it.b && !o.it.x && srcOf(o.it);
+    const a = row.map(o => lab(o) ? fit1(o) : null), b = row.map(o => lab(o) && l2 ? fit2(o) : null);
+    const zone = l => { const h = Math.max(0, ...l.map(x => x ? x.h : 0)); return h ? h + size * .32 : 0; };
+    const h1 = Math.max(size * 1.46, zone(a)), h2 = zone(b), up = S.lab === 'top', hT = up ? h1 : h2, hB = up ? h2 : h1;
+    row.forEach((o, cI) => {
+      const x = gx + cI * (tw + gap), y = gy + rI * (th + gap), here = ok(rI, cI), at = [q, rI, cI];
+      if (o && o.it.h && hide) return; // oculta: conserva el lloc, però no surt al fitxer
+      const cell = { x, y, w: tw, h: th, ci, at, els: [] }, e0 = E.length;
+      if (!o || o.it.b) {
+        if (here ? S.endBlank : S.chessBlank) E.push(R(x, y, tw, th, empty.f, { r: rr, s: empty.s, sw: empty.sw, slot: 1 }));
+      } else {
+        const it = o.it, src = srcOf(it, bwOf(S, cat, it)), img = src && !it.x, K = look(it), tc = K.ink === INK ? {} : { c: K.ink };
+        E.push(R(x, y, tw, th, K.f, { r: rr, s: K.s, sw: K.sw || Math.min(1.1, tw * .03) }));
+        if (img) {
+          const ah = th - 2 * ip - hT - hB, aw = tw - 2 * ip; let sd = Math.max(1, Math.min(aw, ah)) * S.picScale;
+          if (K.box) E.push(R(x + ip, y + ip + hT, aw, ah, '#ffffff', { r: Math.max(.3, rr - ip * .7) }));
+          while (sd > 2 && out((tw - sd) / 2, ip + (ah - sd) / 2)) sd *= .985;
+          E.push({ k: 'i', x: x + (tw - sd) / 2, y: y + ip + hT + (ah - sd) / 2, w: sd, h: sd, src });
+          const putAt = (l, top, q_) => { if (!l) return; const zh = top ? hT : hB, y0 = top ? y + ip * .9 : y + th - ip * .9 - zh; put_(E, l, x + tw / 2, y0 + Math.max(0, (zh - l.h) / 2), { a: 'c', q: q_, ...tc }); };
+          putAt(up ? a[cI] : b[cI], true, 1); putAt(up ? b[cI] : a[cI], false, 2);
+        } else {
+          const t1 = L1(it), t2 = L2(it), big = size * 1.7;
+          const p = t1 && fitLabel(show(t1, S.upper, l1), S.font, F.w[1], big, tw - 3 * ip, 4, l1), s = t2 && fitLabel(show(t2, S.upper, l2), S.font, lw, big * .8, tw - 3 * ip, 3, l2);
+          const list = (S.lab === 'bottom' ? [s, p] : [p, s]).filter(Boolean), sum = list.reduce((z, l) => z + l.h, 0) + (list.length - 1) * size * .7;
+          let y0 = y + (th - sum) / 2; list.forEach((l, i) => { put_(E, l, x + tw / 2, y0, { a: 'c', q: i + 1, ...tc }); y0 += l.h + size * .7; });
+        }
+        for (let z = e0; z < E.length; z++) { E[z].g = ci + '-' + o.wi; E[z].alt = L1(it); }
+      }
+      for (let z = e0; z < E.length; z++) { E[z].tl = 1; cell.els.push(E[z]); }
+      if (o) { cell.wi = o.wi; cell.it = o.it; pg.cells.push(cell); }
+      else if (here) pg.cells.push(cell);
+      else if (cell.els.length) { cell.dead = 1; pg.cells.push(cell); }
+    });
+  }
+}
+
 function layout(doc, opt = {}) {
   HF = opt.arial ? 'arial' : 'manrope';
   const S = opt.arial ? { ...doc.set, font: 'arial' } : doc.set, pages = [], X = tx(doc);
@@ -272,8 +326,6 @@ function layout(doc, opt = {}) {
   let idx = null;
   if (S.index && cats.length) { idx = add('index'); idx.h -= footer(idx); }
 
-  const baseLab = (tw, th) => Math.max(LAB.min, Math.min(LAB.max, Math.min(tw * .1, th * .095))) * S.labScale;
-
   cats.forEach(cat => {
     const ci = doc.cats.indexOf(cat), col = catColor(doc, cat), first = pages.length;
     const { slots, ok, n: nPg } = place(cat, S);
@@ -293,52 +345,9 @@ function layout(doc, opt = {}) {
       const n2_ = l2 && show(catT(cat, l2), S.upper, l2);
       if (n2_) { const f2 = fitLabel(n2_, HF, 500, hs * .82, pw * .34, 1, l2); E.push(T(hx + textW(hfit.l.join(' '), hfit.f, 800) * hfit.s + 4 * u, hy, f2.s, f2.l.join(' '), { c: ink, w: 500, font: f2.f, lang: l2, fit: 1 })); }
       if (nPg > 1) E.push(T(px + pw - (hx - px), hy, hs * .62, `${q + 1} ${X.of} ${nPg}`, { c: ink, a: 'r', w: 500 }));
-      // caselles
-      const gx = px + pad, gy = py + hh + (camp ? pad * .35 : 1.5 * u), gw = pw - 2 * pad, gh = ph - (gy - py) - pad, gap = Math.min(S.gap, gw / S.cols * .6, gh / S.rows * .6);
-      const tw = (gw - gap * (S.cols - 1)) / S.cols, th = (gh - gap * (S.rows - 1)) / S.rows;
-      const ip = Math.min(1.6 * u, tw * .05), size = baseLab(tw, th), rr = Math.min(S.radius, tw / 3, th / 3);
-      pg.tile = [tw, th];
-      const arc = d => d >= rr ? 0 : rr - Math.sqrt(rr * rr - (rr - d) ** 2); // el que la cantonada es menja a una distància d de la vora
-      const labX = Math.max(ip, arc(ip + size * .15) + .4), out = (a, b) => a < rr && b < rr && (rr - a) ** 2 + (rr - b) ** 2 > (rr - .3) ** 2;
-      const L1 = w => mainT(w, doc), L2 = w => l2 ? secT(w, doc) : '';
-      const fit1 = o => { const t = L1(o.it); return t ? fitLabel(show(t, S.upper, l1), S.font, lw, size, tw - 2 * labX, 3, l1) : null; };
-      const fit2 = o => { const t = L2(o.it); return t ? fitLabel(show(t, S.upper, l2), S.font, lw, size * .94, tw - 2 * labX, 3, l2) : null; };
-      for (let rI = 0; rI < S.rows; rI++) {
-        const row = [];
-        for (let cI = 0; cI < S.cols; cI++) row.push((slots[q] || {})[rI + ',' + cI]);
-        const lab = o => o && !(o.it.h && opt.out) && !o.it.b && !o.it.x && srcOf(o.it);
-        const a = row.map(o => lab(o) ? fit1(o) : null), b = row.map(o => lab(o) && l2 ? fit2(o) : null);
-        const zone = l => { const h = Math.max(0, ...l.map(x => x ? x.h : 0)); return h ? h + size * .32 : 0; };
-        const h1 = Math.max(size * 1.46, zone(a)), h2 = zone(b), up = S.lab === 'top', hT = up ? h1 : h2, hB = up ? h2 : h1;
-        row.forEach((o, cI) => {
-          const x = gx + cI * (tw + gap), y = gy + rI * (th + gap), here = ok(rI, cI), at = [q, rI, cI];
-          if (o && o.it.h && opt.out) return; // oculta: conserva el lloc, però no surt al fitxer
-          const cell = { x, y, w: tw, h: th, ci, at, els: [] }, e0 = E.length;
-          if (!o || o.it.b) {
-            if (here ? S.endBlank : S.chessBlank) E.push(R(x, y, tw, th, '#ffffff', { r: rr, s: camp ? line : col, sw: camp ? .25 : .7, slot: 1 }));
-          } else {
-            const it = o.it, src = srcOf(it, bwOf(S, cat, it)), img = src && !it.x;
-            E.push(R(x, y, tw, th, '#ffffff', { r: rr, s: camp ? line : col, sw: camp ? .25 : Math.min(1.1, tw * .03) }));
-            if (img) {
-              const ah = th - 2 * ip - hT - hB, aw = tw - 2 * ip; let sd = Math.max(1, Math.min(aw, ah)) * S.picScale;
-              while (sd > 2 && out((tw - sd) / 2, ip + (ah - sd) / 2)) sd *= .985;
-              E.push({ k: 'i', x: x + (tw - sd) / 2, y: y + ip + hT + (ah - sd) / 2, w: sd, h: sd, src });
-              const putAt = (l, top, q_) => { if (!l) return; const zh = top ? hT : hB, y0 = top ? y + ip * .9 : y + th - ip * .9 - zh; put_(E, l, x + tw / 2, y0 + Math.max(0, (zh - l.h) / 2), { a: 'c', q: q_ }); };
-              putAt(up ? a[cI] : b[cI], true, 1); putAt(up ? b[cI] : a[cI], false, 2);
-            } else {
-              const t1 = L1(it), t2 = L2(it), big = size * 1.7;
-              const p = t1 && fitLabel(show(t1, S.upper, l1), S.font, F.w[1], big, tw - 3 * ip, 4, l1), s = t2 && fitLabel(show(t2, S.upper, l2), S.font, lw, big * .8, tw - 3 * ip, 3, l2);
-              const list = (S.lab === 'bottom' ? [s, p] : [p, s]).filter(Boolean), sum = list.reduce((z, l) => z + l.h, 0) + (list.length - 1) * size * .7;
-              let y0 = y + (th - sum) / 2; list.forEach((l, i) => { put_(E, l, x + tw / 2, y0, { a: 'c', q: i + 1 }); y0 += l.h + size * .7; });
-            }
-            for (let z = e0; z < E.length; z++) { E[z].g = ci + '-' + o.wi; E[z].alt = L1(it); }
-          }
-          for (let z = e0; z < E.length; z++) { E[z].tl = 1; cell.els.push(E[z]); }
-          if (o) { cell.wi = o.wi; cell.it = o.it; pg.cells.push(cell); }
-          else if (here) pg.cells.push(cell);
-          else if (cell.els.length) { cell.dead = 1; pg.cells.push(cell); }
-        });
-      }
+      const gx = px + pad, gy = py + hh + (camp ? pad * .35 : 1.5 * u);
+      const base = { f: '#ffffff', s: camp ? line : col, sw: camp ? .25 : 0, ink: INK };
+      grid(pg, { doc, cat, ci, S, q, slots: slots[q] || {}, ok, x: gx, y: gy, w: pw - 2 * pad, h: ph - (gy - py) - pad, u, out: opt.out, empty: { f: '#ffffff', s: camp ? line : col, sw: camp ? .25 : .7 }, look: () => base });
     }
     cat._first = first;
   });
