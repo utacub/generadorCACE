@@ -42,7 +42,7 @@ let job = null; // { did, total, ok, bad }
 async function download(l, loud) {
   if (job && !job.ok && !job.bad) return; const j = job = { did: 0, total: 0 }; insDraw();
   try {
-    if (navigator.storage && navigator.storage.persist) await navigator.storage.persist().catch(() => {}); // que el navegador no ho esborri si va just d'espai
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // que el navegador no ho esborri si va just d'espai; el Firefox demana permís, i la baixada no l'ha d'esperar
     const s = await offState(); if (!s) throw new Error('service worker'); const c = await caches.open(CAU), want = s.list.filter(f => f[4] === 'a' || l.includes(f[4])), todo = want.filter(f => !s.have.has(adr(f)));
     j.total = want.reduce((n, f) => n + f[1], 0); j.did = j.total - todo.reduce((n, f) => n + f[1], 0); insDraw(); let bad = null;
     const work = async () => { for (let f; !bad && (f = todo.shift());) try { if (!await c.match(adr(f), OPC)) await c.put(adr(f), await fetchTwice(f)); j.did += f[1]; insDraw(); } catch (e) { bad = e; } };

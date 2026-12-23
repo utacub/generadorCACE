@@ -369,7 +369,7 @@ function menu(on) {
   const m = $('#menu'), b = $('#fm'); b.setAttribute('aria-expanded', !!on); if (!on) { m.hidden = true; return; }
   const it = (a, l, k = '') => `<button role="menuitem" data-act="${a}"><span>${l}</span>${k ? `<kbd>${K(k)}</kbd>` : ''}</button>`;
   m.innerHTML = it('new', L('Document nou', 'Documento nuevo')) + it('open', L('Obre…', 'Abre…'), 'Ctrl+O') + it('recent', L('Documents recents…', 'Documentos recientes…')) + '<hr>' + it('save', L('Desa', 'Guarda'), 'Ctrl+S') + it('saveas', L('Anomena i desa…', 'Guarda como…'), L('Ctrl+Maj+S', 'Ctrl+Mayús+S')) + '<hr>' + it('import', L('Importa categories d’un fitxer .cace…', 'Importa categorías de un archivo .cace…')) + it('mimport', L('Importa monogràfics d’un fitxer .cace…', 'Importa monográficos de un archivo .cace…')) + it('export', L('Exporta a PDF, PowerPoint, Word, Asterics o ZIP…', 'Exporta a PDF, PowerPoint, Word, Asterics o ZIP…')) + (reg ? '<hr>' + it('offline', L('Ús sense connexió…', 'Uso sin conexión…')) : '');
-  const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 330)) + 'px'; m.style.top = r.bottom + 6 + 'px'; m.hidden = false; $('button', m).focus();
+  const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - 330)) + 'px'; m.style.top = r.bottom + 6 + 'px'; m.style.maxHeight = innerHeight - r.bottom - 14 + 'px'; m.hidden = false; $('button', m).focus();
 }
 document.addEventListener('pointerdown', e => { if (!$('#menu').hidden && !e.target.closest('#menu,#fm')) menu(false); if (!e.target.closest('.find')) findShut(); });
 
@@ -652,6 +652,7 @@ const INP = {
 document.addEventListener('input', e => { const k = e.target.dataset.in; if (k) INP[k](e.target.dataset, e.target.value, e.target); else if (e.target.id === 'find') findNow(); else if (e.target.id === 'name') { commit(() => { doc.name = e.target.value.trim(); }, 'name'); status(); } });
 document.addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('cat') || filter) return; const id = d.dataset.id, was = open.has(id); d.open ? open.add(id) : open.delete(id); if (d.open && !was) panel(); }, true);
 $('#file').onchange = e => { const f = [...e.target.files]; if (f.length && onFiles) onFiles(f); };
+if (matchMedia('(pointer:coarse)').matches) $('#json').removeAttribute('accept'); // als mòbils, el filtre pot deixar els .cace en gris; readDoc ja comprova el fitxer
 $('#json').onchange = e => { const f = e.target.files[0]; if (f && onDoc) onDoc(f, null); };
 $('#goto').onchange = e => goPage(+e.target.value);
 $('#pages').addEventListener('scroll', () => { let n = 0; const y = $('#pages').scrollTop + 120, o = $('#pages').offsetTop; for (const s of $('#pages').children) if (s.offsetTop - o <= y) n = s._n; else break; const g = $('#goto'); for (const x of g.options) if (+x.value <= n) g.value = x.value; }, { passive: true });

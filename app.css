@@ -92,7 +92,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}body.dragging .c:hover{b
 #cl{position:relative}.grip{border:0;background:none;width:26px;height:32px;margin:0 -4px 0 -5px;padding:0;border-radius:7px;color:var(--mut);cursor:grab;touch-action:none;flex:none;display:grid;place-items:center}.grip:hover{background:var(--sel);color:var(--ink)}.grip svg{width:18px;height:18px;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 #cl.sorting details{transition:transform .28s cubic-bezier(.22,.72,.2,1)}#cl.sorting details.held{transition:box-shadow .2s;box-shadow:0 10px 26px #0b1f2540;position:relative;z-index:5;background:var(--card);cursor:grabbing}#cl.sorting details.held.land{transition:transform .22s cubic-bezier(.22,.72,.2,1),box-shadow .22s;box-shadow:none}
 /* menú, avís i capçalera */
-#menu{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0b1f2540;padding:6px;width:320px;max-width:calc(100vw - 16px)}#menu[hidden],#resume[hidden],#nova[hidden],.ins[hidden]{display:none}#menu button{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;border-radius:8px;padding:8px 10px;text-align:left;font-weight:600}#menu button:hover,#menu button:focus-visible{background:var(--sel);outline-offset:-3px}#menu span{flex:1}#menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}kbd{font:inherit;font-size:12.5px;color:var(--mut);white-space:nowrap}
+#menu{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0b1f2540;padding:6px;width:320px;max-width:calc(100vw - 16px);overflow:auto}#menu[hidden],#resume[hidden],#nova[hidden],.ins[hidden]{display:none}#menu button{display:flex;gap:14px;align-items:center;width:100%;border:0;background:none;border-radius:8px;padding:8px 10px;text-align:left;font-weight:600}#menu button:hover,#menu button:focus-visible{background:var(--sel);outline-offset:-3px}#menu span{flex:1}#menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}kbd{font:inherit;font-size:12.5px;color:var(--mut);white-space:nowrap}
 #resume,#nova{display:flex;align-items:center;gap:10px;padding:7px 16px;background:var(--acc);color:var(--accc);border-bottom:1px solid var(--line);font-size:13.5px}#resume .bt,#nova .bt{color:var(--ink)}#resume>span,#nova>span{flex:1;min-width:0}
 .seg.ui{margin:0;flex:none}.seg.ui button{padding:5px 9px;font-size:12.5px}
 output.un{min-width:52px;text-align:right;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;flex:none}.row input[type=range]{width:112px}
@@ -134,3 +134,13 @@ output.un{min-width:52px;text-align:right;font-size:13px;color:var(--mut);font-v
 @media (max-width:740px),(min-width:1051px) and (max-width:1170px){.ins span{display:none}.top .ins{padding:7px 9px}}
 @media (max-width:500px){.top .ins{order:6;padding:7px 6px}.name{flex-basis:60px;min-width:60px}}
 @media (min-width:861px) and (max-width:940px){.bar select{max-width:190px}#count{display:none}}
+/* Mòbils girats: poca alçada. La capçalera va en una sola fila i les finestres llisquen senceres. */
+@media (max-height:480px){
+ .top{flex-wrap:nowrap;gap:5px;min-height:0;padding:4px 10px}.top::before,.top #saved,.top .grow,.top .inf span,.brand .b-gc{display:none}.brand{--u:28px}.brand .b-sim{display:block}.ver{margin-bottom:0}.top .name,.top #undo,.top #redo,.top .ic,.top .inf,.top .seg.ui,.top .bt{order:0}.name{flex:1 1 60px;min-width:50px}.top .name input,.top .bt,.top .ic{min-height:0;height:32px;padding-top:0;padding-bottom:0}.top .inf{padding:0 9px}
+ .sw{padding:3px 10px}.sw button{padding:4px}.tabs button{padding-top:6px;padding-bottom:6px}body #vt{padding-top:3px}body #vt button{padding-top:4px;padding-bottom:4px}.bar{padding:3px 10px;flex-wrap:nowrap}.bar .find{order:0;flex:1 1 120px}body #count{display:none}#pages{padding:10px}#fr{max-height:calc(100dvh - 160px)}
+ dialog[open]{display:block;overflow:auto}.dh{position:sticky;top:0;z-index:2;background:var(--card);padding:8px 14px}.db{overflow:visible}
+}
+/* Mòbils estrets: els botons de sota de les finestres deixen més lloc al contingut. */
+@media (max-width:520px){.df{gap:6px;padding:9px 14px}.df .bt:not(.pri){padding:6px 9px;font-size:13px}}
+/* A l'iPhone i a l'iPad, el Safari amplia la pàgina en tocar un camp amb lletra de menys de 16 px. */
+@supports (-webkit-touch-callout:none){input,select,textarea,.top .name input{font-size:16px}}
