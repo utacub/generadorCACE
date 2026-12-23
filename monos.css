@@ -1,6 +1,6 @@
 /* Pestanya «Monogràfics» */
 #mono,#mbar{display:none}
-body[data-av=mono] #mbar{display:flex;align-items:center;gap:8px;min-width:0}#mbar .bt{display:inline-flex;align-items:center;gap:4px;padding-left:6px;flex:none}#mbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mbar select{width:auto;max-width:240px}
+body[data-av=mono] #mbar{display:flex;align-items:center;gap:8px;min-width:0}#mbar .bt{display:inline-flex;align-items:center;gap:5px;padding-left:8px;min-height:37px;flex:none}#mbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mbar select{width:auto;max-width:240px}
 body[data-av=mono] #goto{display:none}body[data-mo=list] #mono{display:block;flex:1;min-height:0;overflow:auto;padding:18px 20px 40px}body[data-mo=list] #pages,body[data-mo=list] .bar>.ic{display:none}body[data-mo=one] #pages{align-content:center}body[data-mo=one] #pages .pg{width:var(--z,520px);max-width:none;flex:none}
 /* biblioteca: carpetes i miniatures */
 .mf{margin-bottom:22px;border-radius:14px;padding:6px 8px 10px;border:2px dashed transparent}.mf.over{border-color:var(--pri);background:#ffffff2e}
