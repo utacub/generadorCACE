@@ -1,8 +1,9 @@
 /* Botó d'informació: què és l'app, què és el CACE, institucions, eines, llicències i referències.
    Segueix la finestra de CACE Imatges (github.com/utacub/cace_imgs), adaptada al Generador. */
 'use strict';
-const NUM = '2.4', VERSION = '2026-12-23', // número i data de la versió: es canvien cada cop que es publica
-  REPO = 'https://github.com/utacub/generadorCACE', APP = 'https://utacub.github.io/generadorCACE/'; // codi font i adreça de l'app
+const NUM = '2.5', VERSION = '2026-12-23', // número i data de la versió: es canvien cada cop que es publica
+  REPO = 'https://github.com/utacub/generadorCACE', APP = 'https://utacub.github.io/generadorCACE/', // codi font i adreça de l'app
+  TUTORIAL = { ca: 'https://youtu.be/c6hOWEB6I84', es: 'https://youtu.be/23bZJZusnlk' }; // vídeo tutorial, segons l'idioma de l'app
 const verText = () => `${L('Versió', 'Versión')} ${NUM} (${new Date(VERSION + 'T12:00').toLocaleDateString(UI, { dateStyle: 'long' })})`;
 function infoHTML() {
   const dark = tema() === 'fosc' ? '-blanc' : ''; // logotips amb lletra blanca sobre el fons fosc
@@ -27,6 +28,7 @@ function infoHTML() {
     ['Zangari, C. (2013, 4 de maig). Communication boards: Colorful considerations. PrAACtical AAC.'.replace('4 de maig', L('4 de maig', '4 de mayo')), 'https://praacticalaac.org/strategy/communication-boards-colorful-considerations/']];
   return `<div class="info">
 <div class="in-logo"><img class="b-utac" src="img/utac${dark}.webp" alt="UTAC" width="640" height="367"><img class="b-gc" src="img/generador-cace${dark}.svg" alt="Generador CACE" width="1870" height="676"></div>
+<a class="bt pri in-tut" href="${TUTORIAL[UI]}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12Z"/></svg><span>${L('Mira el vídeo tutorial', 'Mira el videotutorial')}<small>${L('A YouTube, en català', 'En YouTube, en castellano')}</small></span></a>
 <p>${L('Una aplicació per crear llibres de comunicació en paper i taulers d’Asterics AAC amb el vocabulari CACE i els pictogrames d’ARASAAC.', 'Una aplicación para crear libros de comunicación en papel y tableros de Asterics AAC con el vocabulario CACE y los pictogramas de ARASAAC.')}</p>
 <dl class="in-num">${stats.map(([n, t]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl>
 <p>${L('Es poden triar les files i les columnes, les categories, els idiomes i els pictogrames, i afegir-hi paraules, fotografies i imatges pròpies. El resultat s’exporta a PDF, PowerPoint, Word o Asterics AAC, o tot junt en un fitxer ZIP.', 'Se pueden elegir las filas y las columnas, las categorías, los idiomas y los pictogramas, y añadir palabras, fotografías e imágenes propias. El resultado se exporta a PDF, PowerPoint, Word o Asterics AAC, o todo junto en un archivo ZIP.')}</p>
