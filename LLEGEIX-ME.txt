@@ -37,7 +37,7 @@ Un blanc es treu clicant-lo (Treu el blanc i avança les següents). A Vocabular
 
 Monogràfics
 Un monogràfic és un plafó d'una sola pàgina, o d'una sola pantalla, amb el vocabulari d'una activitat. La pestanya «Monogràfics» és entre «Llibre» i «Asterics AAC», i es pot fer servir sense tocar el llibre.
-Cada monogràfic té el seu nom i la seva mida, orientació, graella i aspecte (Format). Si les paraules no hi caben, la graella creix, però sempre és una sola pàgina. Es poden organitzar en carpetes i ordenar arrossegant-los.
+Cada monogràfic té el seu nom i la seva mida, orientació, graella i aspecte (Format). Si les paraules no hi caben, la graella creix, però sempre és una sola pàgina. Es poden organitzar en carpetes i ordenar arrossegant-los. La vista «Carpetes» mostra les carpetes, per entrar-hi i sortir-ne; la vista «Llista» ho mostra tot seguit.
 Quan una paraula ja és al llibre, l'app avisa i pregunta si ha de conservar-ne l'estil. Clicant una casella se li pot donar l'aspecte de qualsevol categoria del llibre, per exemple el dels verbs, o un color lliure.
 A Colors es tria el criteri: el mateix que al llibre, la clau Fitzgerald modificada o la de Goossens, Crain i Elder. Els colors posats a mà no canvien.
 A Asterics AAC surten dins de la casella «Monogràfics», amb les mateixes carpetes. L'opció «Categories relacionades visibles» hi afegeix a sota accessos a les categories del llibre on són les paraules del monogràfic, amb una fila o amb les que calguin.

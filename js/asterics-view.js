@@ -91,7 +91,7 @@ function coreFind(v) {
 }
 
 const AACT = {
-  avis: d => { if (d.v === 'mono' && mv.on && curM()) goMono(''); else goView(d.v); $(`[data-act=avis][data-v="${d.v}"]`).focus(); },
+  avis: d => { if (d.v === 'mono' && mv.on && (curM() || curF())) goFold(''); else goView(d.v); $(`[data-act=avis][data-v="${d.v}"]`).focus(); },
   avhome: () => avGo('home'), avback: () => { const b = av.back.pop(); if (b) avGo(b, true); }, avto: d => { avGo(d.v); setView('pages'); },
   avtest: d => { av.test = !!+d.v; if (av.test) { sel = null; av.core = ''; panel(); } else av.bar = []; avDraw(); $(`[data-act=avtest][data-v="${d.v}"]`).focus(); },
   avsay: () => avSay(av.bar), avdel: () => { av.bar.pop(); avDraw(); }, avclr: () => { av.bar = []; avDraw(); },

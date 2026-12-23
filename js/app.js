@@ -461,7 +461,7 @@ const EXT = '.cace', NN = () => L('Sense nom', 'Sin nombre');
 const FSA = () => !DL && !!self.showSaveFilePicker && self.top === self, TYPES = () => [{ description: L('Document del Generador CACE', 'Documento del Generador CACE'), accept: { 'application/x-cace': [EXT] } }];
 const fileBlob = d => new Blob([JSON.stringify({ app: 'Generador CACE', ...pack(d) })], { type: 'application/x-cace' });
 async function useDoc(d, o = {}) {
-  if (saveT) await keep(); doc = mark(d); sel = null; const solo = d.solo; delete d.solo; Object.assign(mv, { id: solo && d.monos.length === 1 ? d.monos[0].id : '', tab: 'mono', ask: '', y: 0 }); if (solo) { av.on = false; mv.on = true; avTabs(); } Object.assign(av, { id: 'home', back: [], bar: [], core: '' }); undoS = []; redoS = []; lastKey = ''; open.clear(); fileH = o.h || null; onDisk = !!o.disk; dirty = !!o.dirty;
+  if (saveT) await keep(); doc = mark(d); sel = null; const solo = d.solo; delete d.solo; Object.assign(mv, { id: solo && d.monos.length === 1 ? d.monos[0].id : '', tab: 'mono', ask: '', y: 0, f: '', nf: '' }); if (solo) { av.on = false; mv.on = true; avTabs(); } Object.assign(av, { id: 'home', back: [], bar: [], core: '' }); undoS = []; redoS = []; lastKey = ''; open.clear(); fileH = o.h || null; onDisk = !!o.disk; dirty = !!o.dirty;
   try { await prepare(doc); } catch (e) { console.warn(e); }
   $('#name').value = d.name; status(); refresh(); panel(); $('#pages').scrollTop = 0; if (av.on) avPrep();
 }
