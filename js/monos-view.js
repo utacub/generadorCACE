@@ -129,7 +129,8 @@ function ask(title, body, btns, extra = '') {
   askD.innerHTML = `<div class="dh"><h2 id="at">${title}</h2></div><div class="db">${body}${extra}</div><div class="df">${btns.map(([v, t, p]) => `<button class="bt${p ? ' pri' : ''}" data-act="ans" data-v="${v}">${t}</button>`).join('')}</div>`; askD.showModal(); hydrate(askD); $('.bt.pri', askD)?.focus(); return new Promise(ok => { askR = ok; });
 }
 askD.addEventListener('close', () => { const r = askR; askR = null; if (r) r(null); });
-const tileOf = (m, w) => { const s = mset(doc, m), k = monoLook(monoCol(doc, m, w), s.style), src = !w.x && srcOf(w, bwOf(s, m, w)), t = show(mainT(w, doc), s.upper, s.l1); return `<span class="tl${src ? '' : ' tx'}${s.lab === 'bottom' ? ' bel' : ''}" style="background:${k.f};border:${k.sw > 1 ? 4 : 1}px solid ${k.s};color:${k.ink}"><b>${esc(t)}</b>${src ? `<i>${thumb(src)}</i>` : ''}</span>`; };
+const tileOf = (m, w) => tileBy(mset(doc, m), m, w, monoCol(doc, m, w)), bookTile = e => tileBy(doc.set, e.c, e.w, catColor(doc, e.c));
+const tileBy = (s, c, w, col) => { const k = monoLook(col, s.style), src = !w.x && srcOf(w, bwOf(s, c, w)), t = show(mainT(w, doc), s.upper, s.l1); return `<span class="tl${src ? '' : ' tx'}${s.lab === 'bottom' ? ' bel' : ''}" style="background:${k.f};border:${k.sw > 1 ? 4 : 1}px solid ${k.s};color:${k.ink}"><b>${esc(t)}</b>${src ? `<i>${thumb(src)}</i>` : ''}</span>`; };
 /* Si la paraula ja és al llibre, avisa i pregunta si n'ha de conservar l'estil. Dona la casella que s'ha d'afegir, o null si es cancel·la. */
 async function settle(m, w) {
   const l = bookOf(doc, w); if (!l.length) return w; const f = e => ({ ...fromBook(doc, e, m.set.bw), z: w.z }), t = esc(mainT(l[0].w, doc)), where = [...new Set(l.map(e => catName(e.c, doc)))].map(x => `«${esc(x)}»`).join(L(' i ', ' y '));
@@ -147,10 +148,20 @@ async function addMono(t, w, quiet) {
   const c0 = m.set.cols * m.set.rows; t.ci = ~doc.monos.indexOf(m); addTo(t, w); fillSoon(); panel(); const e = bookOf(doc, w)[0], n = mainT(w, doc);
   toast((e && likeBook(doc, m, w, e) ? L(`S’ha afegit «${n}» amb l’estil del llibre`, `Se ha añadido «${n}» con el estilo del libro`) : L(`S’ha afegit «${n}»`, `Se ha añadido «${n}»`)) + (m.set.cols * m.set.rows > c0 ? '. ' + grewT(m) : '')); return true;
 }
-/* Resultats del llibre al cercador d'un monogràfic. */
+/* Abans de posar al llibre una paraula que ja hi és, demana si es vol duplicar. */
+async function again(t) {
+  const l = inBook(doc, t); if (!l.length) return true; const w = esc(mainT(l[0].w, doc)), n = [...new Set(l.map(e => catName(e.c, doc)))], where = n.map(x => `«${esc(x)}»`).join(L(' i ', ' y ')), one = n.length === 1;
+  return await ask(L('Aquesta paraula ja és al llibre', 'Esta palabra ya está en el libro'), `<p>${L(`La paraula «${w}» ja existeix a ${one ? 'la categoria' : 'les categories'} ${where}, segur que la vols duplicar?`, `La palabra «${w}» ya existe en ${one ? 'la categoría' : 'las categorías'} ${where}, ¿seguro que la quieres duplicar?`)}</p><div class="cmp">${l.slice(0, 3).map(e => `<figure>${bookTile(e)}<figcaption>${esc(catName(e.c, doc))}</figcaption></figure>`).join('')}</div>`, [['si', L('Sí, duplica-la', 'Sí, duplícala'), 1], ['no', 'No']]) === 'si';
+}
+/* Còpia d'una casella del llibre per a una altra categoria: el text, la imatge i el color o la línia. No porta la clau del vocabulari, que és d'una sola casella: les traduccions surten del text i només es desen les que serien diferents. */
+function twin(e, c) {
+  const { p, i, u, fl, fit, x, au } = JSON.parse(JSON.stringify(e.w)), w = { tr: {}, a: 1 }; Object.entries({ p, i, u, fl, fit, x, au }).forEach(([k, v]) => { if (v) w[k] = v; });
+  for (const l of new Set([doc.set.l1, 'ca', 'es', doc.set.l2])) { const t = l && wordT(e.w, l); if (t && t !== wordT(w, l)) w.tr[l] = t; } setBw(w, bwOf(doc.set, e.c, e.w), bwCat(doc.set, c)); return w;
+}
+/* Paraules del llibre al cercador: en un monogràfic, per agafar-les amb el seu estil; al llibre, per avisar que ja hi són. */
 let pkB = [];
 function bookHits(q) { q = plain(q); const l = []; if (q) doc.cats.forEach((c, ci) => { if (c.on) c.w.forEach((w, wi) => { if (w.b || w.off) return; const n = Math.min(...[mainT(w, doc), secT(w, doc)].filter(Boolean).map(t => { const p = plain(t); return variants(t).includes(q) ? 0 : p.startsWith(q) ? 1 : p.includes(' ' + q) || p.includes("'" + q) ? 2 : 9; }), 9); if (n < 9) l.push([n, { c, ci, w, wi }]); }); }); return pkB = l.sort((a, b) => a[0] - b[0]).slice(0, 10).map(x => x[1]); }
-const bookRes = () => { const m = doc.monos[~pk.ci]; return pkB.length ? `<h3 class="rh">${L('Al llibre, amb el seu estil', 'En el libro, con su estilo')}</h3>${pkB.map((e, i) => `<button class="tb" data-act="pb" data-v="${i}">${tileOf(m, fromBook(doc, e, m.set.bw))}<span>${esc(catName(e.c, doc))}</span></button>`).join('')}<h3 class="rh">${L('A ARASAAC', 'En ARASAAC')}</h3>` : ''; };
+const bookRes = () => { const m = pk.ci < 0 && doc.monos[~pk.ci]; return pkB.length ? `<h3 class="rh">${m ? L('Al llibre, amb el seu estil', 'En el libro, con su estilo') : L('Paraules que ja són al llibre', 'Palabras que ya están en el libro')}</h3>${pkB.map((e, i) => `<button class="tb" data-act="pb" data-v="${i}">${m ? tileOf(m, fromBook(doc, e, m.set.bw)) : bookTile(e)}<span>${esc(catName(e.c, doc))}</span></button>`).join('')}<h3 class="rh">${L('A ARASAAC', 'En ARASAAC')}</h3>` : ''; };
 const aspSel = m => `<option value="">${L('Automàtic', 'Automático')}</option>${m.set.key === 'llibre' ? doc.cats.map(c => `<option value="c:${esc(c.id)}">${esc(catName(c, doc))}</option>`).join('') : KEYS[m.set.key].map((s, i) => `<option value="k:${i}">${L(s.ca, s.es)}</option>`).join('')}<option value="-">${L('Sense color', 'Sin color')}</option>`;
 function setAsp(m, w, v) { delete w.col; if (v === '-') w.col = ''; else if (v[0] === 'c') { w.c = v.slice(2); delete w.cl; } else if (v[0] === 'k') { const s = KEYS[m.set.key][+v.slice(2)]; if (!s.cl.includes(classOf(doc, w))) w.cl = s.cl[0]; } }
 
@@ -184,7 +195,7 @@ const MACT = {
   mrecol: () => mTouch(() => { for (const w of curM().w) delete w.col; }),
   mfmtall: () => { const s = curM().set, no = ['key', 'rel', 'head', 'cols', 'rows', 'mode', 'start']; commit(() => { for (const m of doc.monos) for (const k in s) if (!no.includes(k)) m.set[k] = s[k]; }); panel(); toast(L('El full, l’aspecte i el text ja són iguals a tots. Cadascun conserva la seva graella i els seus colors.', 'La hoja, el aspecto y el texto ya son iguales en todos. Cada uno conserva su cuadrícula y sus colores.')); },
   mbook: d => { const e = { c: doc.cats[d.ci], ci: +d.ci, w: doc.cats[d.ci].w[d.wi], wi: +d.wi }, m = curM(); addMono({ ci: ~doc.monos.indexOf(m) }, fromBook(doc, e, m.set.bw), true); },
-  pb: d => { const e = pkB[+d.v], m = doc.monos[~pk.ci]; addMono(pk, fromBook(doc, e, m.set.bw), true); },
+  pb: async d => { const e = pkB[+d.v]; if (pk.ci >= 0) { const t = mainT(e.w, doc); if (await again(t)) toBook(twin(e, doc.cats[pk.ci]), t); return; } const m = doc.monos[~pk.ci]; addMono(pk, fromBook(doc, e, m.set.bw), true); },
   asp: d => { const m = doc.monos[~sel.ci], w = word(sel); commit(() => { if (d.v === 'auto') delete w.col; else setAsp(m, w, d.v); }); panel(); },
   mstyle: d => { const m = doc.monos[~sel.ci], w = word(sel), e = bookOf(doc, w)[+d.v]; if (!e) return; commit(() => { const n = { ...fromBook(doc, e, m.set.bw), z: w.z, ...(w.h ? { h: 1 } : {}) }; for (const k in w) delete w[k]; Object.assign(w, n); }); panel(); },
   mimport: () => askDoc(async f => { const d = await readDoc(f); if (d) { await loadLang(d.set.l2).catch(() => {}); pickMonos(d); } }),

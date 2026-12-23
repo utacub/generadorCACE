@@ -391,18 +391,21 @@ async function picker(o) {
   $('#pq').focus(); $('#pq').select();
   try { await loadIndex(l1); if ((w || ic) && $('#pq') && $('#pq').value) runSearch(); } catch (e) { $('#pr').innerHTML = `<p>${L('No s’ha pogut carregar el cercador. Torna a obrir la pàgina.', 'No se ha podido cargar el buscador. Vuelve a abrir la página.')}</p>`; }
 }
-function runSearch() { const q = $('#pq').value; if (pk.ci < 0 && pk.wi === undefined) bookHits(q); pkIds = search(q, doc.set.l1); pkN = 36; const t = esc(q.trim()); results(t ? L(`Cap resultat per a «${t}» a la llibreria. Prova-ho amb una altra paraula o busca-ho a arasaac.org.`, `Ningún resultado para «${t}» en la librería. Prueba con otra palabra o búscalo en arasaac.org.`) : L('Escriu una paraula i tria el símbol.', 'Escribe una palabra y elige el símbolo.')); }
+function runSearch() { const q = $('#pq').value; if (pk.wi === undefined && !pk.icon) bookHits(q); pkIds = search(q, doc.set.l1); pkN = 36; const t = esc(q.trim()); results(t ? L(`Cap resultat per a «${t}» a la llibreria. Prova-ho amb una altra paraula o busca-ho a arasaac.org.`, `Ningún resultado para «${t}» en la librería. Prueba con otra palabra o búscalo en arasaac.org.`) : L('Escriu una paraula i tria el símbol.', 'Escribe una palabra y elige el símbolo.')); }
 function results(empty) {
   const r = $('#pr'); if (!r) return;
   const l = pkIds.slice(0, pkN), full = fullWords($('#pq').value, l, doc.set.l1); // a sota de cada pictograma, la paraula que es posarà a la casella
   r.innerHTML = bookRes() + (l.length ? l.map(i => `<button data-act="pp" data-v="${i}"><img alt="" data-src="${esc(JSON.stringify({ p: i }))}"><span>${esc(full.get(i) || picName(i, doc.set.l1))}</span></button>`).join('') + (pkIds.length > pkN ? `<p><button class="bt" data-act="pmore" style="display:inline">${L('Mostra’n més', 'Muestra más')} (${pkIds.length - pkN})</button></p>` : '') : `<p>${empty}</p>`);
   hydrate(r);
 }
-function putWord(t, x) { // des del cercador
+async function putWord(t, x) { // des del cercador
   if (pk.icon) { commit(() => { iconFor(pk.icon).p = x; }); dlg.close(); return panel(); }
   if (pk.wi !== undefined) { commit(() => setSrc(word(pk), x)); dlg.close(); return panel(); }
   if (pk.ci < 0) { const w = newWord(t, x); if (pk.asp) setAsp(doc.monos[~pk.ci], w, pk.asp); return addMono(pk, w); }
-  const w = { ...newWord(t, x), z: zN++ }; addTo(pk, w); fillSoon();
+  if (await again(t)) toBook(newWord(t, x), t);
+}
+function toBook(w, t) {
+  w.z = zN++; addTo(pk, w); fillSoon();
   toast(L(`S’ha afegit «${t}» a ${catName(doc.cats[pk.ci], doc)}`, `Se ha añadido «${t}» a ${catName(doc.cats[pk.ci], doc)}`)); panel(); const n = pageOf(locate(w)); if (n >= 0) goPage(n);
 }
 /* Text de la casella nova: el que s'ha escrit; si la paraula era a mig escriure, sencera. El que s'ha posat a mà a «Text de la casella» no es toca. */
@@ -413,7 +416,7 @@ async function takeFiles(fs, tgt) { // tgt: { ci, at o after }, { ci, wi } o { p
   if (tgt.icon) { const id = await readImage(fs[0]); if (id) commit(() => { iconFor(tgt.icon).p = { u: id }; }); panel(); return !!id; }
   if (tgt.wi !== undefined) { const id = await readImage(fs[0]); if (id) commit(() => setSrc(word(tgt), { u: id })); if (!dlg.open) panel(); return !!id; }
   let n = 0; const lb = fs.length === 1 && dlg.open && dKind === 'pick' && $('#pl').value.trim(); // el text del diàleg només compta mentre és obert
-  for (const f of fs) { const id = await readImage(f); if (id) { const x = { ...newWord(lb || fileLabel(f), { u: id }), z: zN++ }; if (tgt.ci < 0) { if (tgt.asp) setAsp(doc.monos[~tgt.ci], x, tgt.asp); if (!await addMono(tgt, x)) continue; } else addTo(tgt, x); n++; } }
+  for (const f of fs) { const t = lb || fileLabel(f); if (tgt.ci >= 0 && !await again(t)) continue; const id = await readImage(f); if (id) { const x = { ...newWord(t, { u: id }), z: zN++ }; if (tgt.ci < 0) { if (tgt.asp) setAsp(doc.monos[~tgt.ci], x, tgt.asp); if (!await addMono(tgt, x)) continue; } else addTo(tgt, x); n++; } }
   if (n) { panel(); toast(n === 1 ? L('S’ha afegit la imatge', 'Se ha añadido la imagen') : L(`S’han afegit ${n} imatges`, `Se han añadido ${n} imágenes`)); const q = pageOf(locate(tgt.after)); if (q >= 0) goPage(q); } return n > 0;
 }
 
@@ -670,7 +673,7 @@ document.addEventListener('keydown', e => {
   const c = t.closest && t.closest('.c'); if (c && !c.classList.contains('dead') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return hitCell(c); }
   if (c && e.key === 'Delete' && c.dataset.wi !== undefined) { sel = { ci: +c.dataset.ci, wi: +c.dataset.wi }; return ACT.rm(); }
   if (cm && !dlg.open && !(t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' && !/^(checkbox|range|color)$/.test(t.type))) { if (k === 'z') { e.preventDefault(); e.shiftKey ? ACT.redo() : ACT.undo(); } if (k === 'y') { e.preventDefault(); ACT.redo(); } }
-  if (e.key === 'Enter' && t.id === 'pq') { e.preventDefault(); $('#pr button')?.focus(); }
+  if (e.key === 'Enter' && t.id === 'pq') { e.preventDefault(); (pk.ci >= 0 && $('#pr [data-act=pp]') || $('#pr button'))?.focus(); }
   if (e.key === 'Enter' && t.id === 'sn') { e.preventDefault(); ACT.savename(); }
   if (e.key === 'Enter' && t.id === 'fnn') { e.preventDefault(); ACT.ans({ v: 'ok' }); }
   if (e.key === 'Escape' && (sel || av.core) && !dlg.open && !askD.open) ACT.unsel();
