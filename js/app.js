@@ -394,7 +394,8 @@ async function picker(o) {
 function runSearch() { const q = $('#pq').value; if (pk.ci < 0 && pk.wi === undefined) bookHits(q); pkIds = search(q, doc.set.l1); pkN = 36; const t = esc(q.trim()); results(t ? L(`Cap resultat per a «${t}» a la llibreria. Prova-ho amb una altra paraula o busca-ho a arasaac.org.`, `Ningún resultado para «${t}» en la librería. Prueba con otra palabra o búscalo en arasaac.org.`) : L('Escriu una paraula i tria el símbol.', 'Escribe una palabra y elige el símbolo.')); }
 function results(empty) {
   const r = $('#pr'); if (!r) return;
-  r.innerHTML = bookRes() + (pkIds.length ? pkIds.slice(0, pkN).map(i => `<button data-act="pp" data-v="${i}"><img alt="" data-src="${esc(JSON.stringify({ p: i }))}"><span>${esc(picName(i, doc.set.l1))}</span></button>`).join('') + (pkIds.length > pkN ? `<p><button class="bt" data-act="pmore" style="display:inline">${L('Mostra’n més', 'Muestra más')} (${pkIds.length - pkN})</button></p>` : '') : `<p>${empty}</p>`);
+  const l = pkIds.slice(0, pkN), full = fullWords($('#pq').value, l, doc.set.l1); // a sota de cada pictograma, la paraula que es posarà a la casella
+  r.innerHTML = bookRes() + (l.length ? l.map(i => `<button data-act="pp" data-v="${i}"><img alt="" data-src="${esc(JSON.stringify({ p: i }))}"><span>${esc(full.get(i) || picName(i, doc.set.l1))}</span></button>`).join('') + (pkIds.length > pkN ? `<p><button class="bt" data-act="pmore" style="display:inline">${L('Mostra’n més', 'Muestra más')} (${pkIds.length - pkN})</button></p>` : '') : `<p>${empty}</p>`);
   hydrate(r);
 }
 function putWord(t, x) { // des del cercador
@@ -404,7 +405,8 @@ function putWord(t, x) { // des del cercador
   const w = { ...newWord(t, x), z: zN++ }; addTo(pk, w); fillSoon();
   toast(L(`S’ha afegit «${t}» a ${catName(doc.cats[pk.ci], doc)}`, `Se ha añadido «${t}» a ${catName(doc.cats[pk.ci], doc)}`)); panel(); const n = pageOf(locate(w)); if (n >= 0) goPage(n);
 }
-const labelNow = id => { const t = $('#pl') ? $('#pl').value.trim() : ''; return t || picName(id, doc.set.l1) || ''; };
+/* Text de la casella nova: el que s'ha escrit; si la paraula era a mig escriure, sencera. El que s'ha posat a mà a «Text de la casella» no es toca. */
+const labelNow = id => { const t = $('#pl') ? $('#pl').value.trim() : '', l = doc.set.l1; return !lbTouched && fullWords(t, [id], l).get(id) || t || picName(id, l) || ''; };
 async function takeFiles(fs, tgt) { // tgt: { ci, at o after }, { ci, wi } o { photo }
   fs = [...fs].filter(f => f.type.startsWith('image/')); if (!fs.length) return toast(L('Aquest fitxer no és una imatge.', 'Este archivo no es una imagen.'));
   if (tgt.photo) { const id = await readImage(fs[0]); if (id) { commit(() => { doc.pers.photo = id; }); panel(); } return !!id; }

@@ -17,6 +17,15 @@ function loadIndex(lang = 'ca') {
 }
 const picName = (i, lang = 'ca') => ((NAME[lang] || {})[i] || [''])[0];
 const isName = (t, id, lang) => !!KWS[lang] && (KW[lang] || []).some(([p, , ids]) => p === plain(t) && ids.includes(id)); // el text és una paraula clau d'aquest pictograma?
+/* Paraula sencera de cada pictograma quan q és a mig escriure («rino» → «rinoceront»): el seu nom, si és el que s'escrivia, o la paraula clau més curta que hi lliga. No hi surten els que ja tenen q com a paraula clau ni els que no hi tenen res a veure. */
+function fullWords(q, ids, lang = 'ca') {
+  q = plain(q); const on = new Set(ids), out = new Map(), done = new Set(); if (!q) return out;
+  for (const [p, w, l] of KW[lang] || []) {
+    const same = p === q; if (!same && !p.startsWith(q) && !p.includes(' ' + q) && !p.includes("'" + q)) continue;
+    for (const id of l) if (on.has(id)) { if (same) done.add(id); const r = w === picName(id, lang) ? 0 : p.startsWith(q) ? 1 : 2, b = out.get(id); if (!b || r < b[0] || r === b[0] && w.length < b[1].length) out.set(id, [r, w]); }
+  }
+  done.forEach(id => out.delete(id)); return new Map([...out].map(([id, b]) => [id, b[1]]));
+}
 
 function search(q, lang = 'ca') {
   q = plain(q); if (!q || !KW[lang]) return [];
