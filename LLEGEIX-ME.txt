@@ -29,7 +29,7 @@ En wòlof, fula, mandinga i amazic hi falten paraules, que surten en blanc en ll
 Pictogrames
 Cada paraula porta el pictograma triat per la UTAC el 22 de desembre de 2026. Els documents desats abans es posen al dia en obrir-los, tret de les caselles que s'havien canviat a mà.
 Els pictogrames poden anar en color o només amb la línia negra i el fons blanc: tot el vocabulari (Format > Pictogrames), una categoria sencera (Vocabulari, dins de la categoria) o una sola casella (clicant-la). L'opció d'una casella passa per davant de la de la categoria, i la de la categoria, per davant de la general. Triar-ne una de general la posa a tot arreu.
-Els dibuixos en línia negra són els oficials d'ARASAAC. Hi ha els de tota la biblioteca, també per a les paraules noves. Nou dibuixos del CACE i 56 de la resta no tenen aquesta versió: en aquests, l'app treu la línia del dibuix en color. Els noms dels colors es queden sempre en color, perquè sense quedarien buits. Les imatges pròpies passen a grisos.
+Els símbols en línia negra són els oficials d'ARASAAC. Hi ha els de tota la biblioteca, també per a les paraules noves. Nou símbols del CACE i 56 de la resta no tenen aquesta versió: en aquests, l'app treu la línia del símbol en color. Els noms dels colors es queden sempre en color, perquè sense quedarien buits. Les imatges pròpies passen a grisos.
 
 Caselles i blancs
 Cada casella es pot arrossegar a qualsevol lloc de la seva categoria, també a una zona en blanc: s'hi queda i el lloc d'on ve també queda en blanc. Si es deixa a sobre d'una altra, les següents s'aparten fins al primer blanc.

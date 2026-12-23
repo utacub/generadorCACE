@@ -11,7 +11,7 @@ Aplicació web per crear **llibres de comunicació en paper**, **monogràfics** 
 - **Vocabulari CACE** amb els pictogrames triats per la UTAC, en 20 o en 15 categories, amb exactament les mateixes paraules.
 - **Format a mida**: files i columnes, tot ple o en escacs, mida del full, separació, cantonades, posició del text, majúscules o minúscules, línia de gestió i pestanyes per retallar.
 - **Caselles lliures**: s'arrosseguen a qualsevol lloc de la graella, amb els blancs que calgui.
-- **Paraules noves** amb un cercador dels més de 13.700 pictogrames d'ARASAAC, o amb fotografies i dibuixos propis.
+- **Paraules noves** amb un cercador dels més de 13.700 pictogrames d'ARASAAC, o amb fotografies i imatges pròpies.
 - **En color o en línia negra**, per a tot el vocabulari, per categoria o per casella.
 - **Un idioma o dos**: català o castellà i 30 llengües més.
 - **Monogràfics**: plafons d'una sola pàgina amb el vocabulari d'una activitat, amb mida, orientació i graella pròpies, organitzables en carpetes. Les paraules poden agafar l'aspecte del llibre, la clau Fitzgerald modificada, la de Goossens, Crain i Elder, o qualsevol altre color.
