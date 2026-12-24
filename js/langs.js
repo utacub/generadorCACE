@@ -24,7 +24,7 @@ const LANGS = {
 const langName = k => LANGS[k][UI];
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
-/* ---------- vocabulari traduït: 875 paraules, 20 categories i 8 elements de gestió, sempre en el mateix ordre ---------- */
+/* ---------- vocabulari traduït: 874 paraules, 20 categories i 8 elements de gestió, sempre en el mateix ordre ---------- */
 const DICT = {}, OFF = {}, CATI = {}; let GESTI = 0;
 self.CACE_LANG = (k, a) => { DICT[k] = a; };
 (() => {

@@ -70,7 +70,7 @@ const keyN = k => ({ llibre: L('Mateix que al llibre', 'El mismo que en el libro
 const CLCATS = { persones: 'pers', verbs: 'verb', atributs: 'adj', sensacions: 'adj', colors: 'adj', particules: 'q', expressions: 'soc', personal: 'soc', espai: 'prep' };
 const CLX = {}; for (const [id, l] of Object.entries({
   persones: { pron: '1-6' }, atributs: { adv: '10-11', noun: '35-39' }, sensacions: { noun: '0,3,11,15,17', verb: '16' }, colors: { noun: '0,13-16,21-28', adv: '29-30,35-38' },
-  particules: { soc: '12', neg: '13', conj: '14,20-22', adv: '15', prep: '16', det: '17-19' }, expressions: { neg: '19,22,26,29,36-37', det: '33' }, personal: { q: '18-35' }, espai: { adv: '0-5', adj: '14-17' }, temps: { adv: '11-16,40-41' },
+  particules: { soc: '12', neg: '13', conj: '14,20-21', adv: '15', prep: '16', det: '17-19' }, expressions: { neg: '19,22,26,29,36-37', det: '33' }, personal: { q: '18-35' }, espai: { adv: '0-5', adj: '14-17' }, temps: { adv: '11-16,40-41' },
 })) for (const [cl, r] of Object.entries(l)) for (const q of r.split(',')) { const [a, b = a] = q.split('-').map(Number); for (let i = a; i <= b; i++) CLX[id + '.' + i] = cl; }
 const CLCAT = { verb: 'verbs', adj: 'atributs', adv: 'atributs', pron: 'persones', pers: 'persones', soc: 'expressions', q: 'particules', neg: 'particules', prep: 'particules', conj: 'particules', det: 'particules' }; // i a l'inrevés, per tornar als colors del llibre
 const clKey = k => CLX[k] || CLCATS[k.slice(0, k.lastIndexOf('.'))] || 'noun';
