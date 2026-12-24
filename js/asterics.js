@@ -96,7 +96,7 @@ const wordRef = (doc, ref) => { for (let ci = 0; ci < doc.cats.length; ci++) { c
 const baseWord = i => l => tr(l, i);
 const fixT = o => l => o[l] || '';
 /* Text d'una casella en un idioma, amb les majúscules del document. En l'idioma principal sempre n'hi ha. */
-const cellT = (doc, c, l) => { const t = c.it ? (l === doc.set.l1 ? mainT(c.it, doc) : wordT(c.it, l)) : c.t ? c.t(l) || (l === doc.set.l1 ? c.t('ca') : '') : ''; return t ? c.raw ? t : show(t, c.up ?? doc.set.upper, l) : ''; };
+const cellT = (doc, c, l) => { const t = c.it ? (l === doc.set.l1 ? mainT(c.it, doc) : wordT(c.it, l)) : c.t ? c.t(l) || (l === doc.set.l1 ? c.t('ca') : '') : ''; return t ? c.raw ? t : (c.it && c.it.wr ? showSym : show)(t, c.up ?? doc.set.upper, l) : ''; };
 /* El que surt a la pantalla: si una paraula no és traduïda, la de l'idioma principal (si no, Asterics posaria l'anglesa). */
 const astT = (doc, c, l) => cellT(doc, c, l) || (l === doc.set.l1 ? '' : cellT(doc, c, doc.set.l1));
 /* «ell/a» es llegeix «ell»; els punts suspensius no es llegeixen. */

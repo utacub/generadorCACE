@@ -69,6 +69,9 @@ function show(t, upper, lang) {
   try { return upper ? t.toLocaleUpperCase(lang) : t.toLocaleLowerCase(lang); } catch (e) { return upper ? t.toUpperCase() : t.toLowerCase(); }
 }
 
+/* Text d'una paraula que fa de símbol: la «i» sola va sempre en minúscula, perquè el punt la fa més clara (una I majúscula sembla un pal). */
+const showSym = (t, upper, lang) => /^i$/i.test(t) ? 'i' : show(t, upper, lang);
+
 /* ---------- textos fixos del llibre ---------- */
 const TX = {
   ca: {

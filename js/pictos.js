@@ -53,7 +53,7 @@ function urlOf(src, doc) {
 }
 /* La paraula escrita com a símbol: tan grossa com hi càpiga, sense que les curtes («I») passin de l'alçada d'un pictograma. */
 function wordURL(src, doc) {
-  const l = doc.set.l1, t = show(mainT(src, doc), src.up ?? doc.set.upper, l); if (!t) return null;
+  const l = doc.set.l1, t = showSym(mainT(src, doc), src.up ?? doc.set.upper, l); if (!t) return null;
   const f = pickFont(t, src.f || doc.set.font, l), k = 'wr|' + f + '|' + l + '|' + t; if (URLS[k]) return URLS[k];
   const N = 600, c = document.createElement('canvas'), x = c.getContext('2d'), font = z => { x.font = `${wt(f, 700)} ${z}px "${cssFont(f)}"`; return x.measureText(t); }; c.width = c.height = N;
   const m = font(100), W = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, H = Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, x.measureText('H').actualBoundingBoxAscent); font(100 * Math.min(N * .94 / W, N * .72 / H));

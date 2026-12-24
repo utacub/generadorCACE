@@ -165,7 +165,7 @@ const T = (x, y, s, t, o) => { const e = { k: 't', x, y, s, t, c: INK, a: 'l', f
 /* Línies d'una etiqueta ja mesurada, amb y a dalt de tot. */
 const put_ = (E, l, x, y, o) => l.l.forEach((ln, i) => E.push(T(x, y + l.as + i * l.lh, l.s, ln, { font: l.f, w: l.w, lang: l.lang, fit: 1, ...o })));
 const iconOf = c => c.a ? (c.w.find(w => w.p && !w.off) || c).p : c.p;
-/* wr: el símbol és la mateixa paraula escrita («i», «però»), que omple l'espai del pictograma. El dibuix es fa a pictos.js amb l'idioma principal, i amb les lletres del llibre (o del monogràfic: vegeu written). */
+/* wr: el símbol és la mateixa paraula escrita («i»), que omple l'espai del pictograma. El dibuix es fa a pictos.js amb l'idioma principal, i amb les lletres del llibre (o del monogràfic: vegeu written). */
 const srcOf = (it, bw) => it.wr ? { wr: 1, ...(it.k ? { k: it.k } : {}), ...(it.tr ? { tr: it.tr } : {}), ...(it.au ? { au: it.au } : {}) } : bw && noLine(it) ? srcOf(it) : it.u ? { u: it.u, fit: it.fit || 0, ...(bw ? { bw: 1 } : {}) } : it.i ? { i: it.i, ...(bw ? { bw: 1 } : {}) } : it.p ? { p: it.p, ...(it.fl ? { fl: 1 } : {}), ...(bw ? { bw: 1 } : {}) } : null;
 const written = (src, S) => src && src.wr ? { ...src, up: S.upper, f: S.font } : src;
 const iconSrc = (S, c) => srcOf({ p: iconOf(c) }, bwCat(S, c));
