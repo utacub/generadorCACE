@@ -24,7 +24,7 @@ const LANGS = {
 const langName = k => LANGS[k][UI];
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
-/* ---------- vocabulari traduït: 869 paraules, 20 categories i 8 elements de gestió, sempre en el mateix ordre ---------- */
+/* ---------- vocabulari traduït: 875 paraules, 20 categories i 8 elements de gestió, sempre en el mateix ordre ---------- */
 const DICT = {}, OFF = {}, CATI = {}; let GESTI = 0;
 self.CACE_LANG = (k, a) => { DICT[k] = a; };
 (() => {
@@ -38,7 +38,8 @@ const keyIdx = k => { const j = k.lastIndexOf('.'), o = OFF[k.slice(0, j)]; retu
 const REV = {};
 function lookup(lang, t) { // posició al vocabulari d'un text escrit per la persona
   if (!DICT[lang]) return -1;
-  if (!REV[lang]) { REV[lang] = new Map(); DICT[lang].forEach((x, i) => { const p = plain(x); if (p && !REV[lang].has(p)) REV[lang].set(p, i); }); }
+  if (!REV[lang]) { REV[lang] = new Map(); DICT[lang].forEach((x, i) => { const p = plain(x); if (p && !REV[lang].has(p)) REV[lang].set(p, i); const e = '=' + x.toLowerCase(); if (!REV[lang].has(e)) REV[lang].set(e, i); }); }
+  const x = REV[lang].get('=' + t.trim().toLowerCase()); if (x !== undefined) return x; // «si» i «sí» només es distingeixen per l'accent
   const i = REV[lang].get(plain(t)); return i === undefined ? -1 : i;
 }
 /* Text d'una casella (o nom d'una categoria) en un idioma. Només es desa el que la persona ha canviat (tr) i

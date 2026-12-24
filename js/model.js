@@ -80,7 +80,7 @@ function regroup(doc, to) {
 /* ---------- pictogrames en color o només amb la línia negra ---------- */
 /* bw (1, línia negra; 0, color) val per a tot el document; una categoria o una paraula només en porten si es va triar a part. */
 /* Els noms dels colors: a ARASAAC el dibuix sense color queda buit, i per això es veuen sempre en color. */
-const NOLINE = new Set([2648, 2739, 2807, 2808, 2827, 2886, 2888, 2907, 2923, 2940, 3340, 3355, 4869, 4886, 4887, 5968, 9093, 9094, 9095, 9096, 9097, 25074, 25744, 25748, 25749, 34483, 37375]), noLine = it => !it.u && NOLINE.has(it.i || it.p);
+const NOLINE = new Set([2648, 2739, 2807, 2808, 2827, 2886, 2888, 2907, 2923, 2940, 3340, 3355, 4869, 4886, 4887, 5968, 9093, 9094, 9095, 9096, 9097, 25074, 25744, 25748, 25749, 34483, 37375]), noLine = it => !!it.wr || !it.u && NOLINE.has(it.i || it.p);
 const bwCat = (S, c) => c.bw ?? S.bw, bwOf = (S, c, w) => w.bw ?? bwCat(S, c);
 const setBw = (o, v, from) => { if (v === from) delete o.bw; else o.bw = v; };
 /* Aplica v a tot el vocabulari, a una categoria o a una paraula: el que hi ha a dins deixa d'anar a part. */
@@ -165,7 +165,9 @@ const T = (x, y, s, t, o) => { const e = { k: 't', x, y, s, t, c: INK, a: 'l', f
 /* Línies d'una etiqueta ja mesurada, amb y a dalt de tot. */
 const put_ = (E, l, x, y, o) => l.l.forEach((ln, i) => E.push(T(x, y + l.as + i * l.lh, l.s, ln, { font: l.f, w: l.w, lang: l.lang, fit: 1, ...o })));
 const iconOf = c => c.a ? (c.w.find(w => w.p && !w.off) || c).p : c.p;
-const srcOf = (it, bw) => bw && noLine(it) ? srcOf(it) : it.u ? { u: it.u, fit: it.fit || 0, ...(bw ? { bw: 1 } : {}) } : it.i ? { i: it.i, ...(bw ? { bw: 1 } : {}) } : it.p ? { p: it.p, ...(it.fl ? { fl: 1 } : {}), ...(bw ? { bw: 1 } : {}) } : null;
+/* wr: el símbol és la mateixa paraula escrita («i», «si»), que omple l'espai del pictograma. El dibuix es fa a pictos.js amb l'idioma principal, i amb les lletres del llibre (o del monogràfic: vegeu written). */
+const srcOf = (it, bw) => it.wr ? { wr: 1, ...(it.k ? { k: it.k } : {}), ...(it.tr ? { tr: it.tr } : {}), ...(it.au ? { au: it.au } : {}) } : bw && noLine(it) ? srcOf(it) : it.u ? { u: it.u, fit: it.fit || 0, ...(bw ? { bw: 1 } : {}) } : it.i ? { i: it.i, ...(bw ? { bw: 1 } : {}) } : it.p ? { p: it.p, ...(it.fl ? { fl: 1 } : {}), ...(bw ? { bw: 1 } : {}) } : null;
+const written = (src, S) => src && src.wr ? { ...src, up: S.upper, f: S.font } : src;
 const iconSrc = (S, c) => srcOf({ p: iconOf(c) }, bwCat(S, c));
 const LOGO = 640 / 367, LOGOG = 1240 / 379; // UTAC i Generador CACE
 const logo = (E, x, y, w) => E.push({ k: 'i', x, y, w, h: w / LOGO, src: { i: 'utac' }, full: 1, alt: 'UTAC' });
@@ -270,7 +272,7 @@ function grid(pg, { doc, cat, ci, S, q, slots, ok, x: gx, y: gy, w: gw, h: gh, u
       if (!o || o.it.b) {
         if (here ? S.endBlank : S.chessBlank) E.push(R(x, y, tw, th, empty.f, { r: rr, s: empty.s, sw: empty.sw, slot: 1 }));
       } else {
-        const it = o.it, src = srcOf(it, bwOf(S, cat, it)), img = src && !it.x, K = look(it), tc = K.ink === INK ? {} : { c: K.ink };
+        const it = o.it, src = written(srcOf(it, bwOf(S, cat, it)), S), img = src && !it.x, K = look(it), tc = K.ink === INK ? {} : { c: K.ink };
         E.push(R(x, y, tw, th, K.f, { r: rr, s: K.s, sw: K.sw || Math.min(1.1, tw * .03) }));
         if (img) {
           const ah = th - 2 * ip - hT - hB, aw = tw - 2 * ip; let sd = Math.max(1, Math.min(aw, ah)) * S.picScale;

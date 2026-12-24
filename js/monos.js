@@ -47,7 +47,7 @@ function bookOf(doc, w) {
 function fromBook(doc, e, bw) {
   const { g, np, off, co, h, z, s, id, bw: _, ...w } = JSON.parse(JSON.stringify(e.w)); w.c = e.c.id; if (!w.k && id) w.bk = '#' + id; setBw(w, bwOf(doc.set, e.c, e.w), bw); return w;
 }
-const lookOf = w => ['p', 'i', 'u', 'fl', 'fit', 'x'].map(k => w[k] || 0).join(); // el dibuix
+const lookOf = w => ['p', 'i', 'u', 'fl', 'fit', 'x', 'wr'].map(k => w[k] || 0).join(); // el dibuix
 const likeBook = (doc, m, w, e) => lookOf(w) === lookOf(e.w) && w.col === undefined && (m.set.key === 'llibre' ? styleCat(doc, w) === e.c : true) && bwOf(m.set, {}, w) === bwOf(doc.set, e.c, e.w);
 /* Categories del llibre que surten en un monogràfic, en l'ordre del llibre. */
 const relCats = (doc, m) => { const s = new Set(); for (const w of m.w) { const e = !w.h && bookOf(doc, w)[0]; if (e) s.add(e.ci); } return [...s].sort((a, b) => a - b); };
@@ -70,7 +70,7 @@ const keyN = k => ({ llibre: L('Mateix que al llibre', 'El mismo que en el libro
 const CLCATS = { persones: 'pers', verbs: 'verb', atributs: 'adj', sensacions: 'adj', colors: 'adj', particules: 'q', expressions: 'soc', personal: 'soc', espai: 'prep' };
 const CLX = {}; for (const [id, l] of Object.entries({
   persones: { pron: '1-6' }, atributs: { adv: '10-11', noun: '35-39' }, sensacions: { noun: '0,3,11,15,17', verb: '16' }, colors: { noun: '0,13-16,21-28', adv: '29-30,35-38' },
-  particules: { soc: '12', neg: '13', conj: '14', adv: '15', prep: '16', det: '17-19' }, expressions: { neg: '19,22,26,29', det: '33' }, personal: { q: '18-35' }, espai: { adv: '0-5', adj: '14-17' }, temps: { adv: '11-16,40-41' },
+  particules: { soc: '12', neg: '13', conj: '14,20-22', adv: '15', prep: '16', det: '17-19' }, expressions: { neg: '19,22,26,29,36-37', det: '33' }, personal: { q: '18-35' }, espai: { adv: '0-5', adj: '14-17' }, temps: { adv: '11-16,40-41' },
 })) for (const [cl, r] of Object.entries(l)) for (const q of r.split(',')) { const [a, b = a] = q.split('-').map(Number); for (let i = a; i <= b; i++) CLX[id + '.' + i] = cl; }
 const CLCAT = { verb: 'verbs', adj: 'atributs', adv: 'atributs', pron: 'persones', pers: 'persones', soc: 'expressions', q: 'particules', neg: 'particules', prep: 'particules', conj: 'particules', det: 'particules' }; // i a l'inrevés, per tornar als colors del llibre
 const clKey = k => CLX[k] || CLCATS[k.slice(0, k.lastIndexOf('.'))] || 'noun';
@@ -98,10 +98,10 @@ function monoLook(col, style) {
 
 /* Dibuix de la casella que porta a un monogràfic o a una carpeta: el triat; si no, el de la paraula que li dona nom («El berenar», berenar) o, si no n'hi ha cap, el del primer nom. */
 function byName(doc, n, l = []) {
-  const t = plain(n).replace(/^(el|la|els|les|en|na|los|las|un|una)\s+|^l['’]/, ''), hit = w => !w.b && !w.x && srcOf(w) && variants(mainT(w, doc)).includes(t); if (!t) return null;
-  const w = l.find(hit), e = !w && inBook(doc, t).find(e => !e.w.x && srcOf(e.w)); return w ? srcOf(w) : e ? srcOf(e.w) : null;
+  const t = plain(n).replace(/^(el|la|els|les|en|na|los|las|un|una)\s+|^l['’]/, ''), hit = w => !w.b && !w.x && !w.wr && srcOf(w) && variants(mainT(w, doc)).includes(t); if (!t) return null;
+  const w = l.find(hit), e = !w && inBook(doc, t).find(e => !e.w.x && !e.w.wr && srcOf(e.w)); return w ? srcOf(w) : e ? srcOf(e.w) : null;
 }
-const coverOf = (doc, m) => { const l = m.w.filter(w => !w.b && !w.h && !w.x && srcOf(w)); return m.p || byName(doc, m.n, l) || srcOf(l.find(w => classOf(doc, w) === 'noun') || l[0] || {}); };
+const coverOf = (doc, m) => { const l = m.w.filter(w => !w.b && !w.h && !w.x && !w.wr && srcOf(w)); return m.p || byName(doc, m.n, l) || srcOf(l.find(w => classOf(doc, w) === 'noun') || l[0] || {}); };
 const coverIn = (doc, f, l) => f.p || byName(doc, f.n) || (l.length ? coverOf(doc, l[0]) : null);
 
 /* ---------- pàgina ---------- */

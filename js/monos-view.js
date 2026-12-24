@@ -130,7 +130,7 @@ function ask(title, body, btns, extra = '') {
 }
 askD.addEventListener('close', () => { const r = askR; askR = null; if (r) r(null); });
 const tileOf = (m, w) => tileBy(mset(doc, m), m, w, monoCol(doc, m, w)), bookTile = e => tileBy(doc.set, e.c, e.w, catColor(doc, e.c));
-const tileBy = (s, c, w, col) => { const k = monoLook(col, s.style), src = !w.x && srcOf(w, bwOf(s, c, w)), t = show(mainT(w, doc), s.upper, s.l1); return `<span class="tl${src ? '' : ' tx'}${s.lab === 'bottom' ? ' bel' : ''}" style="background:${k.f};border:${k.sw > 1 ? 4 : 1}px solid ${k.s};color:${k.ink}"><b>${esc(t)}</b>${src ? `<i>${thumb(src)}</i>` : ''}</span>`; };
+const tileBy = (s, c, w, col) => { const k = monoLook(col, s.style), src = !w.x && written(srcOf(w, bwOf(s, c, w)), s), t = show(mainT(w, doc), s.upper, s.l1); return `<span class="tl${src ? '' : ' tx'}${s.lab === 'bottom' ? ' bel' : ''}" style="background:${k.f};border:${k.sw > 1 ? 4 : 1}px solid ${k.s};color:${k.ink}"><b>${esc(t)}</b>${src ? `<i>${thumb(src)}</i>` : ''}</span>`; };
 /* Si la paraula ja és al llibre, avisa i pregunta si n'ha de conservar l'estil. Dona la casella que s'ha d'afegir, o null si es cancel·la. */
 async function settle(m, w) {
   const l = bookOf(doc, w); if (!l.length) return w; const f = e => ({ ...fromBook(doc, e, m.set.bw), z: w.z }), t = esc(mainT(l[0].w, doc)), where = [...new Set(l.map(e => catName(e.c, doc)))].map(x => `«${esc(x)}»`).join(L(' i ', ' y '));

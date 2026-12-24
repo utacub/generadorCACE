@@ -1,6 +1,6 @@
 /* Esquelet del vocabulari CACE (UTAC). Pictogrames: Sergio Palao, ARASAAC, CC BY-NC-SA. */
-/* prev: el dibuix que tenia cada paraula abans de la tria del 22-12-2026 (per posar al dia els documents desats). prev4: el que hi havia abans de canviar «or» i «plata» per «daurat» i «gris» (22-12-2026). prev5: el que hi havia abans de la segona tria (22-12-2026). ara: els dibuixos incrustats de versions anteriors i el pictograma d’ARASAAC que hi ha ara al seu lloc. */
-window.CACE_BASE={"v":6,"cats":[
+/* prev: el dibuix que tenia cada paraula abans de la tria del 22-12-2026 (per posar al dia els documents desats). prev4: el que hi havia abans de canviar «or» i «plata» per «daurat» i «gris» (22-12-2026). prev5: el que hi havia abans de la segona tria (22-12-2026). ara: els dibuixos incrustats de versions anteriors i el pictograma d’ARASAAC que hi ha ara al seu lloc. nou: les paraules afegides en cada versió, que els documents d’abans no tenen. wr: el símbol és la mateixa paraula escrita. */
+window.CACE_BASE={"v":7,"cats":[
 {"id":"expressions","n":"Expressions","p":6892,"c0":"#B2A1C7","c1":"#B7A8D8","w":[
 {"t":"expressions","p":8582},
 {"t":"hola","p":6522},
@@ -37,7 +37,9 @@ window.CACE_BASE={"v":6,"cats":[
 {"t":"no ho entenc","p":37827},
 {"t":"un altre","p":17054},
 {"t":"Vull anar a…","i":"o4_3_2"},
-{"t":"ja està","p":28429}]},
+{"t":"ja està","p":28429},
+{"t":"prou","p":37185},
+{"t":"no hi és","p":29065}]},
 {"id":"persones","n":"Persones","p":8693,"c0":"#FFFF99","c1":"#FFEE93","w":[
 {"t":"persona","p":34560},
 {"t":"jo","p":6632},
@@ -191,7 +193,10 @@ window.CACE_BASE={"v":6,"cats":[
 {"t":"amb","p":7064},
 {"t":"meu","p":12264},
 {"t":"teu","p":12281},
-{"t":"seu","p":12272}]},
+{"t":"seu","p":12272},
+{"t":"i","wr":1},
+{"t":"però","wr":1},
+{"t":"si","wr":1}]},
 {"id":"verbs","n":"Verbs","p":32067,"c0":"#76FF4B","c1":"#84DE6A","w":[
 {"t":"jugar","p":6537},
 {"t":"voler","p":5441},
@@ -289,7 +294,8 @@ window.CACE_BASE={"v":6,"cats":[
 {"t":"molestar","p":7157,"fl":1},
 {"t":"cridar","p":6552},
 {"t":"rascar","p":37315,"off":1},
-{"t":"torrar","p":17330,"off":1}]},
+{"t":"torrar","p":17330,"off":1},
+{"t":"parar","p":7196}]},
 {"id":"atributs","n":"Atributs","p":32584,"c0":"#FF9F5D","c1":"#F8A268","w":[
 {"t":"gras/grassa","p":25133},
 {"t":"prim/a","p":25048},
@@ -898,6 +904,7 @@ window.CACE_BASE={"v":6,"cats":[
 {"t":"canvi de tema","p":11199},
 {"t":"no tinc la paraula","p":9851},
 {"t":"plural","p":11100}],
+"nou":{"7":["expressions.36","expressions.37","verbs.97","particules.20","particules.21","particules.22"]},
 "prev":{"expressions.14":{"i":"o3_3_2"},"expressions.19":{"i":"o3_4_3"},"expressions.21":{"p":37233},"expressions.27":{"i":"o4_1_3"},"expressions.32":{"i":"o4_3_0"},"persones.11":{"p":15992},"persones.15":{"p":4554},"persones.16":{"p":2824},"persones.17":{"p":9196},"persones.19":{"p":2664},"persones.22":{"p":2392},"persones.28":{"p":23717},"persones.29":{"i":"o6_4_0"},"persones.30":{"i":"o6_4_1"},"persones.31":{"i":"o6_4_2"},"persones.32":{"i":"o6_4_3"},"persones.38":{"i":"o7_1_1"},"animals.2":{"p":2406,"fl":1},"animals.6":{"p":2563,"fl":1},"animals.9":{"p":2295,"fl":1},"animals.12":{"p":2327,"fl":1},"animals.15":{"i":"o10_3_3"},"animals.17":{"p":2490,"fl":1},"animals.18":{"p":2671},"animals.19":{"p":2257},"animals.21":{"p":2254},"animals.22":{"p":2478},"animals.30":{"p":2596,"fl":1},"animals.35":{"i":"o11_3_3"},"animals.41":{"p":2738,"fl":1},"jocs.1":{"p":26238},"jocs.2":{"i":"o13_0_2"},"jocs.3":{"i":"o13_0_3"},"jocs.9":{"i":"o13_2_1"},"jocs.10":{"i":"o13_2_2"},"jocs.12":{"i":"o13_3_0"},"jocs.24":{"p":10166},"jocs.25":{"p":35255},"jocs.26":{"i":"o14_3_0"},"jocs.28":{"i":"o14_3_2"},"jocs.30":{"p":32580},"particules.2":{"i":"o15_0_2"},"particules.5":{"p":7129},"particules.6":{"i":"o15_1_2"},"particules.8":{"i":"o15_2_0"},"particules.10":{"i":"o15_2_2"},"particules.11":{"i":"o15_2_3"},"particules.15":{"p":11100},"verbs.2":{"p":6215,"fl":1},"verbs.3":{"p":21917},"verbs.4":{"p":17040},"verbs.5":{"p":6008},"verbs.7":{"p":12246},"verbs.10":{"p":36041},"verbs.13":{"x":1},"verbs.14":{"x":1},"verbs.21":{"i":"o17_0_2"},"verbs.22":{"i":"o17_0_3"},"verbs.24":{"i":"o17_1_1"},"verbs.27":{"i":"o17_2_0"},"verbs.30":{"p":2342},"verbs.36":{"p":6052},"verbs.46":{"p":6908},"verbs.50":{"i":"o18_2_3"},"verbs.52":{"i":"o18_3_1"},"verbs.57":{"p":36559},"verbs.58":{"i":"o18_4_3"},"verbs.65":{"p":7280},"verbs.74":{"p":6574},"verbs.76":{"p":35547},"verbs.78":{"p":11517},"verbs.81":{"p":11358},"verbs.82":{"p":8029},"verbs.90":{"p":16091},"verbs.94":{"i":"o20_4_1"},"verbs.95":{"p":37856},"atributs.2":{"p":4581},"atributs.3":{"p":4690},"atributs.7":{"p":25796},"atributs.9":{"p":4705},"atributs.18":{"p":4636},"atributs.19":{"p":4739},"atributs.22":{"i":"o22_0_2"},"atributs.23":{"i":"o22_0_3"},"atributs.24":{"p":4697},"atributs.25":{"p":4741},"atributs.30":{"p":11355},"atributs.31":{"p":10322},"atributs.32":{"p":4645},"atributs.33":{"p":4629},"atributs.34":{"p":4655},"atributs.37":{"i":"o22_4_1"},"sensacions.0":{"i":"o23_0_0"},"sensacions.1":{"p":16649},"sensacions.2":{"p":35553},"sensacions.3":{"i":"o23_0_3"},"sensacions.4":{"p":6916},"sensacions.6":{"p":35567},"sensacions.7":{"p":6892},"sensacions.8":{"p":16371},"sensacions.10":{"p":6959},"sensacions.11":{"p":35561},"sensacions.13":{"i":"o23_3_1"},"sensacions.14":{"p":7155},"sensacions.15":{"i":"o23_4_0"},"sensacions.21":{"p":36155},"cos.1":{"p":9107},"cos.16":{"p":2730},"cos.23":{"i":"o26_0_3"},"cos.25":{"p":37457},"cos.38":{"p":28742},"cos.40":{"p":32490},"cos.42":{"p":2789},"cos.43":{"p":9170},"roba.1":{"i":"o28_0_1"},"roba.2":{"i":"o28_0_2"},"roba.3":{"i":"o28_0_3"},"roba.4":{"i":"o28_1_0"},"roba.5":{"i":"o28_1_1"},"roba.7":{"i":"o28_1_3"},"roba.8":{"i":"o28_2_0"},"roba.9":{"i":"o28_2_1"},"roba.10":{"i":"o28_2_2"},"roba.11":{"i":"o28_2_3"},"roba.12":{"i":"o28_3_0"},"roba.13":{"i":"o28_3_1"},"roba.14":{"i":"o28_3_2"},"roba.19":{"i":"o29_0_0"},"roba.21":{"i":"o29_0_2"},"roba.22":{"i":"o29_1_0"},"roba.24":{"i":"o29_2_0"},"roba.27":{"p":4614},"roba.30":{"i":"o29_3_3"},"roba.33":{"i":"o30_0_0"},"roba.34":{"i":"o30_0_1"},"aliments.1":{"i":"o31_0_1"},"aliments.2":{"i":"o31_0_2"},"aliments.3":{"i":"o31_0_3"},"aliments.4":{"i":"o31_1_0"},"aliments.16":{"p":6244},"aliments.61":{"p":8623},"aliments.63":{"p":2334},"aliments.68":{"p":2248},"aliments.70":{"i":"o35_0_3"},"aliments.71":{"i":"o35_1_0"},"aliments.79":{"i":"o35_4_0"},"aliments.80":{"p":8554},"objectes.1":{"i":"o36_0_1"},"objectes.3":{"p":11238},"objectes.4":{"i":"o36_1_0"},"objectes.14":{"p":37405},"objectes.15":{"i":"o36_3_3"},"objectes.19":{"i":"o36_4_3"},"objectes.30":{"p":8506},"objectes.32":{"i":"o37_3_1"},"objectes.43":{"i":"o38_1_0"},"objectes.49":{"i":"o38_2_2"},"objectes.52":{"i":"o38_3_1"},"objectes.59":{"i":"o39_0_0"},"colors.8":{"p":8043},"colors.15":{"i":"o40_3_3"},"colors.16":{"p":9834},"colors.21":{"p":4651},"colors.29":{"p":5596},"colors.30":{"p":29839},"temps.34":{"p":7244},"temps.35":{"p":7161},"temps.37":{"i":"o45_0_0"},"temps.40":{"i":"o45_1_0"},"temps.41":{"i":"o45_1_1"},"temps.42":{"p":24721},"temps.43":{"p":2798},"temps.44":{"p":3210},"temps.46":{"i":"o45_3_0"},"temps.49":{"p":2819},"llocs.1":{"p":2317},"llocs.2":{"p":6454},"llocs.3":{"p":24615},"llocs.4":{"i":"o46_1_0"},"llocs.6":{"i":"o46_1_2"},"llocs.11":{"p":32942},"llocs.14":{"p":6002},"llocs.32":{"p":3086},"llocs.33":{"p":36901},"llocs.34":{"p":4588},"llocs.35":{"i":"o47_3_3"},"llocs.39":{"p":5939},"llocs.40":{"p":3337},"llocs.43":{"p":2974},"llocs.45":{"i":"o48_1_1"},"llocs.48":{"i":"o48_2_0"},"llocs.50":{"p":5913},"llocs.51":{"p":6005},"llocs.53":{"p":5988,"fl":1},"mobles.2":{"p":2258},"mobles.3":{"p":2571},"mobles.5":{"p":2285},"mobles.10":{"p":2379},"mobles.16":{"p":5971},"mobles.19":{"p":8587},"mobles.25":{"p":11354},"mobles.27":{"p":11299},"mobles.30":{"p":4936},"mobles.31":{"p":2585},"transports.1":{"i":"o51_0_2"},"transports.5":{"p":2277},"transports.9":{"i":"o51_4_2"},"transports.10":{"i":"o52_0_1"},"transports.12":{"p":21878},"transports.21":{"p":9121},"espai.8":{"i":"o53_2_0"},"espai.14":{"i":"o53_4_0"},"espai.15":{"i":"o53_4_1"},"espai.16":{"p":4726},"espai.17":{"p":4765},"activitats.10":{"p":25298},"activitats.13":{"p":3166},"activitats.14":{"p":26784},"activitats.17":{"p":3149},"activitats.18":{"p":4671},"activitats.21":{"i":"o55_0_3"},"activitats.22":{"i":"o55_1_0"},"activitats.25":{"p":11327},"activitats.31":{"p":2778}},
 "prev4":{"colors.10":{"t":"or"},"colors.11":{"t":"plata","p":2827}},
 "prev5":{"expressions.8":{"i":"o3_2_0"},"expressions.17":{"i":"o3_4_1"},"expressions.18":{"i":"o3_4_2"},"expressions.26":{"i":"o4_1_2"},"particules.9":{"i":"o15_2_1"},"cos.36":{"i":"o26_4_0"},"roba.20":{"i":"o29_0_1"},"roba.31":{"i":"o29_4_0"},"colors.2":{"i":"o40_0_2"},"temps.38":{"i":"o45_0_1"},"temps.39":{"i":"o45_0_2"},"llocs.23":{"i":"o47_0_3"},"personal.25":{"i":"o57_1_3"},"expressions.15":{"p":5397},"verbs.76":{"p":13354},"sensacions.7":{"p":35547},"activitats.21":{"p":36055},"persones.9":{"p":26094},"activitats.23":{"p":26094},"verbs.95":{"p":11356},"atributs.30":{"p":32390},"mobles.31":{"p":25269},"expressions.25":{"p":4613},"personal.18":{"p":27357},"personal.20":{"p":26784},"personal.3":{"p":7302},"personal.21":{"p":7302},"personal.22":{"p":8142},"personal.5":{"p":25269},"personal.23":{"p":25269},"personal.24":{"p":27355},"personal.7":{"p":2392},"personal.26":{"p":2392},"personal.8":{"p":8025},"personal.27":{"p":8025},"personal.10":{"p":25498},"personal.28":{"p":25498},"personal.29":{"p":24699},"personal.30":{"p":4613},"personal.31":{"i":"o4_1_2"},"personal.14":{"p":24791},"personal.32":{"p":24791},"personal.33":{"p":5968},"personal.12":{"p":4613},"personal.13":{"i":"o4_1_2"}},

@@ -41,16 +41,27 @@ function search(q, lang = 'ca') {
 }
 const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 /* Clau d'una imatge. La versió sense color d'un dibuix (bw) es desa a part, amb una b al davant. */
-const srcKey = s => s.bw ? 'b' + (s.u ? ':' + s.u : s.i || s.p) : s.u || s.i || s.p;
+const srcKey = s => s.wr ? 'wr' + JSON.stringify(s) : s.bw ? 'b' + (s.u ? ':' + s.u : s.i || s.p) : s.u || s.i || s.p;
 /* Adreça local (blob:) d'una imatge, o null si encara no és aquí. */
 function urlOf(src, doc) {
+  if (src.wr) return wordURL(src, doc);
   if (src.u && !src.bw) return doc.imgs[src.u] || null;
   const k = srcKey(src);
   if (URLS[k]) return URLS[k];
   if (B64[k]) return URLS[k] = URL.createObjectURL(new Blob([bytes(B64[k])], { type: 'image/png' }));
   return null;
 }
+/* La paraula escrita com a símbol: tan grossa com hi càpiga, sense que les curtes («I») passin de l'alçada d'un pictograma. */
+function wordURL(src, doc) {
+  const l = doc.set.l1, t = show(mainT(src, doc), src.up ?? doc.set.upper, l); if (!t) return null;
+  const f = pickFont(t, src.f || doc.set.font, l), k = 'wr|' + f + '|' + l + '|' + t; if (URLS[k]) return URLS[k];
+  const N = 600, c = document.createElement('canvas'), x = c.getContext('2d'), font = z => { x.font = `${wt(f, 700)} ${z}px "${cssFont(f)}"`; return x.measureText(t); }; c.width = c.height = N;
+  const m = font(100), W = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, H = Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, x.measureText('H').actualBoundingBoxAscent); font(100 * Math.min(N * .94 / W, N * .72 / H));
+  const b = x.measureText(t); x.fillStyle = '#000'; x.fillText(t, (N - b.actualBoundingBoxRight + b.actualBoundingBoxLeft) / 2, (N + b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2);
+  const u = URL.createObjectURL(new Blob([bytes(c.toDataURL('image/png').split(',')[1])], { type: 'image/png' })); if (HAVE.has(f)) URLS[k] = u; return u;
+}
 async function ensure(src, doc) {
+  if (src.wr) return;
   const k = srcKey(src); if (src.u && !src.bw || URLS[k] || B64[k]) return;
   if (src.bw) { if (!making.has(k)) making.set(k, noColor(src, doc, k).finally(() => making.delete(k))); return making.get(k); }
   await loadIndex();

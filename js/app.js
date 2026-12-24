@@ -41,7 +41,7 @@ function clean(d) {
   clamp('cols', 1, 10); clamp('rows', 1, 12); S.cols |= 0; S.rows |= 0; clamp('margin', 4, 25); clamp('bind', 0, 25); clamp('gap', 0, 12); clamp('radius', 0, 12); clamp('labScale', .5, 2); clamp('picScale', .5, 1); clamp('tabW', 30, 90);
   one('size', Object.keys(SIZES)); one('ori', ['p', 'l']); one('mode', ['ple', 'escacs']); one('style', ['camp', 'suau', 'vora']); one('pal', ['c0', 'c1']); one('font', PICKABLE); one('lab', ['top', 'bottom']); one('impose', [1, 2, 3]); one('upper', [0, 1, 2]); one('l1', ['ca', 'es']); one('org', Object.keys(ORGS).map(Number)); one('bw', [0, 1]); one('l2', ['', ...Object.keys(LANGS)]); astClean(o, d);
   o.imgs = {}; for (const [k, v] of Object.entries(d.imgs || {})) if (/^\w{1,40}$/.test(k) && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) o.imgs[k] = v;
-  const PK = ['p', 'i', 'fl', 'x', 'u'], prevs = [[3, 'prev'], [4, 'prev4'], [6, 'prev5']].filter(([v]) => !(d.base >= v)).map(([, k]) => CACE_BASE[k]); let fresh = 0; // els documents d'abans de la tria de pictogrames es posen al dia, tret de les caselles que ja s'havien canviat a mà
+  const PK = ['p', 'i', 'fl', 'x', 'u', 'wr'], prevs = [[3, 'prev'], [4, 'prev4'], [6, 'prev5']].filter(([v]) => !(d.base >= v)).map(([, k]) => CACE_BASE[k]); let fresh = 0; // els documents d'abans de la tria de pictogrames es posen al dia, tret de les caselles que ja s'havien canviat a mà
   const ids = new Set([...CACE_BASE.cats.flatMap(c => c.w.map(w => w.i)), ...Object.keys(CACE_BASE.ara)].filter(Boolean));
   const texts = (v, n) => { const r = {}; for (const [k, t] of Object.entries(v && typeof v === 'object' ? v : {})) if (LANGS[k] && typeof t === 'string') r[k] = t.slice(0, n); return Object.keys(r).length ? r : null; };
   const bw = v => v.bw === 0 || v.bw === 1 ? { bw: v.bw } : {};
@@ -49,7 +49,7 @@ function clean(d) {
   const old = (t, base, n) => { t = str(t, n); return !t || base && t.toLocaleUpperCase('ca') === base.toLocaleUpperCase('ca') ? null : { ca: soft(t) }; };
   const cell = w => {
     const x = {}; if (int(w.p)) x.p = w.p; if (ids.has(w.i)) x.i = w.i; if (o.imgs[w.u]) x.u = w.u;
-    for (const f of ['fl', 'g', 'np', 'x', 'off', 'co', 'h', 'fit', 'a']) if (w[f]) x[f] = 1; if (w.b) { x.b = w.b === 2 ? 2 : 1; if (w.s) x.s = 1; } if (/^[\w-]+\.\d+$/.test(w.k)) x.k = w.k; if (/^\w{1,40}$/.test(w.id)) x.id = w.id; Object.assign(x, bw(w));
+    for (const f of ['fl', 'g', 'np', 'x', 'off', 'co', 'h', 'fit', 'a', 'wr']) if (w[f]) x[f] = 1; if (w.b) { x.b = w.b === 2 ? 2 : 1; if (w.s) x.s = 1; } if (/^[\w-]+\.\d+$/.test(w.k)) x.k = w.k; if (/^\w{1,40}$/.test(w.id)) x.id = w.id; Object.assign(x, bw(w));
     const pvs = prevs.map(m => m[x.k]).filter(Boolean), t = texts(w.tr, 80) || (pvs.some(v => v.t && str(w.t, 80).toLowerCase() === v.t) ? null : old(w.t, tr('ca', x.k ? keyIdx(x.k) : -1), 80)), au = texts(w.au, 80); if (t) x.tr = t; if (au) x.au = au;
     const b = !x.b && pvs.some(v => (v.p || v.i) && PK.every(k => (x[k] || 0) === (v[k] || 0))) && baseOf(x); if (b) { PK.forEach(k => { delete x[k]; if (b[k]) x[k] = b[k]; }); fresh++; }
     const ara = CACE_BASE.ara[x.i]; if (ara) { delete x.i; x[ara > 0 ? 'p' : 'i'] = ara; fresh++; } return x; // un dibuix incrustat que ara es pren d'ARASAAC
@@ -70,6 +70,7 @@ function clean(d) {
     const h = new Map(o.cats.map(c => [c.id, c])), n = newDoc(); regroup(n, o.set.org); o.solo = 1; o.alt = n.alt;
     o.cats = n.cats.map(c => { const x = h.get(c.id); return x ? { ...c, p: x.p, on: x.on, ...(x.tr ? { tr: x.tr } : {}), ...(x.col ? { col: x.col } : {}), ...(x.bw === undefined ? {} : { bw: x.bw }) } : c; });
   }
+  const add = d.base >= CACE_BASE.v || d.solo ? 0 : noves(o).length; if (add) setTimeout(() => toast(L(`El CACE té ${add} paraules noves. Les pots afegir a «Vocabulari».`, `El CACE tiene ${add} palabras nuevas. Las puedes añadir en «Vocabulario».`)), fresh ? 4200 : 300);
   if (fresh) setTimeout(() => toast(L(`S’han posat al dia ${fresh} pictogrames`, `Se han actualizado ${fresh} pictogramas`)), 300);
   return o;
 }
@@ -203,7 +204,7 @@ function addTo(t, x) {
   delete t.at; t.after = x; if (t === pk) $('[data-act=unhole]')?.remove();
 }
 const baseOf = w => { if (!w.k) return null; const [c, i] = w.k.split('.'), b = CACE_BASE.cats.find(x => x.id === c); return b && b.w[+i]; };
-const changed = w => { const b = baseOf(w); return b && (!!w.tr || ['p', 'i', 'fl', 'x', 'u', 'b'].some(k => (w[k] || 0) !== (b[k] || 0))); };
+const changed = w => { const b = baseOf(w); return b && (!!w.tr || ['p', 'i', 'fl', 'x', 'u', 'b', 'wr'].some(k => (w[k] || 0) !== (b[k] || 0))); };
 /* Una imatge importada mai no cal que sigui més gran que un A6 imprès a 300 punts per polzada (105 × 148 mm). */
 const A6 = [1240, 1748], MAXB = 3.5e5;
 async function readImage(f) {
@@ -221,7 +222,7 @@ async function readImage(f) {
 const fileLabel = f => f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60);
 let onFiles = null;
 const askFiles = (multi, fn) => { const i = $('#file'); i.multiple = multi; i.value = ''; onFiles = fn; i.click(); };
-const setSrc = (w, s) => { for (const k of ['p', 'i', 'u', 'fl', 'fit', 'x', 'b']) delete w[k]; Object.assign(w, s); };
+const setSrc = (w, s) => { for (const k of ['p', 'i', 'u', 'fl', 'fit', 'x', 'b', 'wr']) delete w[k]; Object.assign(w, s); };
 const newWord = (t, o) => ({ tr: { [doc.set.l1]: t }, ...o, a: 1 });
 
 /* Traducció automàtica de les paraules noves: la que ARASAAC dona al pictograma, si el text n'és una paraula clau. */
@@ -284,7 +285,7 @@ const PANELS = {
       ${seg('ori', [['p', 'Vertical'], ['l', L('Apaïsat', 'Apaisado')]], L('Orientació', 'Orientación'))}${rng('margin', L('Marges', 'Márgenes'), 4, 25, 1)}${rng('bind', L('Espai per enquadernar', 'Espacio para encuadernar'), 0, 25, 1)}${S_('duplex', L('S’imprimirà a doble cara', 'Se imprimirá a doble cara'))}</div>`;
   },
   vocab: () => `${orgSeg()}<input type="search" id="flt" data-in="flt" placeholder="${L('Busca una paraula del vocabulari', 'Busca una palabra del vocabulario')}" aria-label="${L('Busca una paraula del vocabulari', 'Busca una palabra del vocabulario')}" value="${esc(filter)}">
-    <div class="chips" style="margin:9px 0"><button class="bt sm" data-act="cats" data-v="1">${L('Activa-les totes', 'Actívalas todas')}</button><button class="bt sm" data-act="cats" data-v="0">${L('Desactiva-les', 'Desactívalas')}</button><button class="bt sm" data-act="resetord"${ordered() ? ' disabled' : ''}>${L('Restablir ordre de les categories', 'Restablecer orden de las categorías')}</button></div><div id="cl">${catList()}</div>
+    <div class="chips" style="margin:9px 0"><button class="bt sm" data-act="cats" data-v="1">${L('Activa-les totes', 'Actívalas todas')}</button><button class="bt sm" data-act="cats" data-v="0">${L('Desactiva-les', 'Desactívalas')}</button><button class="bt sm" data-act="resetord"${ordered() ? ' disabled' : ''}>${L('Restablir ordre de les categories', 'Restablecer orden de las categorías')}</button></div>${novesBox()}<div id="cl">${catList()}</div>
     <button class="bt" data-act="newcat" style="width:100%">${L('Crea una categoria', 'Crea una categoría')}</button>`,
   extres: () => {
     const P = doc.pers, X = tx(doc), one = L('Un per línia', 'Uno por línea'), f = (k, l, p = '') => `<label class="fld"><span>${l}</span><input data-in="pers" data-k="${k}" value="${esc(P[k] || '')}" maxlength="120" placeholder="${esc(p)}" autocomplete="off"></label>`, a = (k, l, p) => `<label class="fld"><span>${l}</span><textarea data-in="pers" data-k="${k}" maxlength="900" placeholder="${esc(p)}">${esc(P[k] || '')}</textarea></label>`;
@@ -295,6 +296,19 @@ const PANELS = {
       <p class="mut">${L('Aquestes dades només es desen en aquest ordinador i als fitxers que tu creïs.', 'Estos datos solo se guardan en este ordenador y en los archivos que tú crees.')}</p></div>`;
   },
 };
+/* Paraules que el vocabulari ha guanyat després de fer aquest document. No s'hi posen soles, perquè canviarien les pàgines d'un llibre ja fet: es proposen a «Vocabulari». */
+const noves = d => { const has = new Set(d.cats.flatMap(c => c.w.map(w => w.k))); return Object.values(CACE_BASE.nou).flat().filter(k => !has.has(k)); };
+function novesBox() {
+  const l = noves(doc); if (!l.length) return ''; const t = l.map(k => `«${esc(tr(doc.set.l1, keyIdx(k)))}»`).join(', ');
+  return `<div class="sec"><h3>${L('Paraules noves del CACE', 'Palabras nuevas del CACE')}</h3><p class="mut">${L(`Aquest document és d’abans que s’hi afegissin: ${t}. Aniran al final de la seva categoria.`, `Este documento es de antes de que se añadieran: ${t}. Irán al final de su categoría.`)}</p><button class="bt sm" data-act="noves">${L('Afegeix-les', 'Añádelas')}</button></div>`;
+}
+/* Cadascuna va darrere de les paraules de la seva categoria del CACE, sigui quina sigui l'organització del document. */
+function addNoves() {
+  const l = noves(doc); commit(() => { for (const k of l) {
+    const id = k.slice(0, k.lastIndexOf('.')), of = w => homeOf(w) === id, c = doc.cats.find(c => c.id === id) || doc.cats.reduce((a, b) => b.w.filter(of).length > a.w.filter(of).length ? b : a);
+    const { t, ...w } = baseOf({ k }), at = c.w.findLastIndex(of) + 1; c.w.splice(at || c.w.length, 0, { ...w, k });
+  } sel = null; }, '', true); panel(); toast(l.length === 1 ? L('S’ha afegit 1 paraula', 'Se ha añadido 1 palabra') : L(`S’han afegit ${l.length} paraules`, `Se han añadido ${l.length} palabras`));
+}
 const baseOrd = c => { const i = orgOf(doc).findIndex(b => b.id === c.id); return i < 0 ? 999 : i; };
 const ordered = () => doc.cats.every((c, i) => !i || baseOrd(doc.cats[i - 1]) <= baseOrd(c));
 const GRIP = '<svg viewBox="0 0 24 24"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01"/></svg>';
@@ -319,7 +333,8 @@ function cellPanel() {
   return `<div class="row" style="margin-top:0"><h2 style="flex:1">${L('Casella', 'Casilla')}</h2><button class="bt sm" data-act="unsel">${L('Tanca', 'Cierra')}</button></div>
     <label class="fld"><span>${bi ? langName(l1) : L('Text', 'Texto')}</span><input id="wt" data-in="wt" value="${esc(mainT(w, doc))}" maxlength="80" autocomplete="off"></label>${bi ? `<label class="fld"><span>${langName(l2)}</span><input id="wt2" data-in="wt2" lang="${l2}" dir="auto" value="${esc(secT(w, doc))}" placeholder="${L('Falta la traducció', 'Falta la traducción')}" maxlength="80" autocomplete="off"></label><div id="h2">${hint2(w)}</div>` : ''}
     ${m ? `<div id="bn">${bookNote(m, w)}</div>` : ''}<div class="big">${src ? thumb(src) : ''}<div class="col"><button class="bt sm" data-act="chg">${src ? L('Canvia el pictograma', 'Cambia el pictograma') : L('Tria un pictograma', 'Elige un pictograma')}</button><button class="bt sm" data-act="up">${L('Posa-hi una imatge teva', 'Pon una imagen tuya')}</button></div></div>
-    ${src ? sw('x', L('Mostra només el text', 'Muestra solo el texto'), w.x) + (w.u ? sw('fit', L('Omple la casella retallant la imatge', 'Llena la casilla recortando la imagen'), w.fit) : w.p ? sw('fl', L('Gira el símbol com en un mirall', 'Gira el símbolo como en un espejo'), w.fl) : '') + (w.x ? '' : noLine(w) ? `<p class="mut">${L('Aquest símbol sempre es veu en color: sense, quedaria buit.', 'Este símbolo siempre se ve en color: sin él, quedaría vacío.')}</p>` : sw('bw', w.u ? L('Sense color, en grisos', 'Sin color, en grises') : L('Només línia negra, sense color', 'Solo línea negra, sin color'), bw)) : ''}
+    ${src ? sw('x', L('Mostra només el text', 'Muestra solo el texto'), w.x) : ''}${w.x ? '' : sw('wr', L('La paraula escrita fa de símbol', 'La palabra escrita hace de símbolo'), w.wr)}
+    ${src && !w.wr ? (w.u ? sw('fit', L('Omple la casella retallant la imatge', 'Llena la casilla recortando la imagen'), w.fit) : w.p ? sw('fl', L('Gira el símbol com en un mirall', 'Gira el símbolo como en un espejo'), w.fl) : '') + (w.x ? '' : noLine(w) ? `<p class="mut">${L('Aquest símbol sempre es veu en color: sense, quedaria buit.', 'Este símbolo siempre se ve en color: sin él, quedaría vacío.')}</p>` : sw('bw', w.u ? L('Sense color, en grisos', 'Sin color, en grises') : L('Només línia negra, sense color', 'Solo línea negra, sin color'), bw)) : ''}
     ${m ? aspPanel(m, w) : ''}
     ${sw('h', L('Oculta-la al fitxer exportat', 'Ocúltala en el archivo exportado'), w.h)}<p class="mut">${L('Aquí la veuràs ratllada. Al PDF, al PowerPoint i al Word el seu lloc quedarà buit. A Asterics AAC hi serà com a oculta, i des d’allà la podràs tornar a mostrar.', 'Aquí la verás rayada. En el PDF, el PowerPoint y el Word su lugar quedará vacío. En Asterics AAC estará como oculta, y desde allí la podrás volver a mostrar.')}</p>
     ${m ? '' : sw('g', L('Comença una fila nova', 'Empieza una fila nueva'), w.g) + sw('np', L('Comença una pàgina nova', 'Empieza una página nueva'), w.np)}
@@ -585,6 +600,7 @@ const ACT = {
   tpl: d => { commit(() => Object.assign(doc.set, TPL()[d.v])); panel(); }, review: () => { rvAll = false; review(); }, rvf: d => { rvAll = !!+d.v; review(); },
   cats: d => { commit(() => doc.cats.forEach(c => { c.on = +d.v; })); panel(); }, caton: d => { commit(() => { doc.cats[d.ci].on ^= 1; }); panel(); },
   org: d => { const s = sel && word(sel), had = av.on && av.id; commit(() => regroup(doc, +d.v)); if (s) sel = locate(s); if (had && !av.B.some(b => b.id === had)) avGo('home', true); panel(); markSel(); },
+  noves: addNoves,
   resetord: () => { flipCats(() => { orderCats(() => { doc.cats = doc.cats.map((c, i) => [c, baseOrd(c), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]); }); panel(); }); },
   all: d => { commit(() => doc.cats[d.ci].w.forEach(w => { if (+d.v) w.off = 1; else delete w.off; })); panel(); },
   bw: d => { commit(() => bwAll(doc, +d.v)); panel(); }, cbw: d => { commit(() => bwCatTo(doc, doc.cats[d.ci], +d.v)); panel(); },

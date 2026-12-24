@@ -108,7 +108,8 @@ function boards(doc, sc = allScope(doc)) {
   const S = doc.set, MM = sc.monos.map(id => doc.monos.find(m => m.id === id)).filter(Boolean), skel = !MM.length, G = cfg(S), { C, R, K, st } = G, out = [], lost = [], cats = doc.cats.map((c, ci) => ({ c, ci })).filter(o => o.c.on && o.c.w.some(w => !w.off));
   const ok = (x, y) => G.mode !== 'escacs' || (x + y + G.start) % 2 === 0, zone = x0 => { const z = []; for (let y = 0; y < R; y++) for (let x = x0; x < C; x++) if (ok(x - x0, y)) z.push([x, y]); return z; };
   const full = zone(0), topic = zone(K), byId = id => cats.find(o => roleOf(o.c) === id), nm = c => l => l === S.l1 ? catName(c, doc) : catT(c, l), allHid = c => c.w.every(w => w.off || w.b || w.h) ? { hid: 1 } : {}, tint = c => st ? { cc: ccOf(c) } : { col: catColor(doc, c) }, pale = c => st ? tint(c) : { col: soft(catColor(doc, c)) };
-  const src = (w, c) => w.x || w.u && !S.aOwn ? null : srcOf(w, bwOf(S, c, w)), wcell = (o, wi, x) => { const it = o.c.w[wi], pic = src(it, o.c); return { k: 'w', it, ci: o.ci, wi, src: pic, hid: it.h ? 1 : 0, ...(st ? { cc: ccW(it, o.c) } : pic && pic.bw ? { col: '#ffffff' } : pale(o.c)), ...x }; };
+  /* Una paraula escrita com a símbol hi va sense imatge: Asterics hi posa el text ben gros, i així canvia amb l'idioma. */
+  const src = (w, c) => w.x || w.wr || w.u && !S.aOwn ? null : srcOf(w, bwOf(S, c, w)), wcell = (o, wi, x) => { const it = o.c.w[wi], pic = src(it, o.c); return { k: 'w', it, ci: o.ci, wi, src: pic, hid: it.h ? 1 : 0, ...(st ? { cc: ccW(it, o.c) } : pic && pic.bw ? { col: '#ffffff' } : pale(o.c)), ...x }; };
   const nav = (to, t, x) => ({ k: 'nav', to, t, ...x }), MORE = to => nav(to, baseWord(keyIdx('colors.35')), { ic: 'arrow', more: 1 });
   const folder = (o, x) => nav(o.c.id, nm(o.c), { src: iconSrc(S, o.c), ...tint(o.c), ...allHid(o.c), fci: o.ci, ...x }), own = id => { const o = byId(id); return o ? nav(o.c.id, fixT(AT[id]), { src: iconSrc(S, o.c), cc: 'SOCIAL_EXPRESSIONS', ...allHid(o.c), fci: o.ci }) : null; };
   const KEY = S.aKb ? nav('key', fixT(AT.key), { src: srcOf({ p: 2793 }, S.bw), cc: st ? 'OTHERS' : undefined }) : null, MONO = S.aMo ? nav('mono', fixT(AT.mono), { src: srcOf({ p: 31882 }, S.bw) }) : null, LG = astLangs(doc), LANG = LG.length > 1 ? nav('lang', fixT(AT.lang), { src: { p: 39433 } }) : null;
@@ -160,7 +161,8 @@ function boards(doc, sc = allScope(doc)) {
     else if (OWNB.includes(role)) {
       const it = words(o, role !== 'persones'); let t = [];
       if (role === 'verbs') { const g = n => CACE_BASE.gest.findIndex(q => q.t === n), T = (n, p, t) => ({ k: 'x', t, src: srcOf({ p }, S.bw), col: '#37e655' }); t = [T('', CACE_BASE.gest[g('futur')].p, baseWord(GESTI + g('futur'))), T('', CACE_BASE.gest[g('passat')].p, baseWord(GESTI + g('passat'))), T('', 9848, fixT(AT.pres))]; }
-      if (role === 'particules') [4, 4, 8].forEach((n, r) => { for (let i = 0; i < n; i++) it.push({ k: 'x', t: extraT(r, i), cc: 'MISC', brk: !i }); });
+      const hasI = o.c.w.some(w => w.k === 'particules.20' && !w.off); // «i» ja és al vocabulari
+      if (role === 'particules') [4, 4, 8].forEach((n, r) => { for (let i = 0; i < n; i++) if (r !== 2 || i !== 3 || !hasI) it.push({ k: 'x', t: extraT(r, i), cc: 'MISC', brk: !i }); });
       flow(id, nm(o.c), it, full, [...t, CONV, KEY], x);
     } else flow(id, nm(o.c), words(o), topic, [CONV, KEY], { ...x, core: 1 });
   }
@@ -185,7 +187,7 @@ function monoBoards(doc, MM, { out, util, nav, LANG, st, cats, top }) {
     const s = mset(doc, m), P = place(m, s), ci = ~doc.monos.indexOf(m), cells = []; let R = s.rows;
     for (let y = 0; y < R; y++) for (let x = 0; x < s.cols; x++) {
       const o = (P.slots[0] || {})[y + ',' + x]; if (!o || o.it.b) { if (P.ok(y, x)) cells.push({ k: 'e', x, y }); continue; }
-      const it = o.it, c = it.col === undefined && s.key === 'llibre' ? styleCat(doc, it) : null, src = it.x || it.u && !S.aOwn ? null : srcOf(it, bwOf(s, m, it)), col = monoCol(doc, m, it);
+      const it = o.it, c = it.col === undefined && s.key === 'llibre' ? styleCat(doc, it) : null, src = it.x || it.wr || it.u && !S.aOwn ? null : srcOf(it, bwOf(s, m, it)), col = monoCol(doc, m, it);
       cells.push({ k: 'w', it, ci, wi: o.wi, x, y, up: s.upper, src, hid: it.h ? 1 : 0, ...(c && st ? { cc: ccW(it.k ? it : (bookOf(doc, it)[0] || { w: it }).w, c) } : { col: c ? src && src.bw ? '#ffffff' : soft(col) : col || '#ffffff' }) });
     }
     const rel = s.rel ? relCats(doc, m).map(i => cats.find(o => o.ci === i)).filter(Boolean) : [];
