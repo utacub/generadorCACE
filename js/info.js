@@ -1,7 +1,7 @@
 /* Botó d'informació: què és l'app, què és el CACE, institucions, eines, llicències i referències.
    Segueix la finestra de CACE Imatges (github.com/utacub/cace_imgs), adaptada al Generador. */
 'use strict';
-const NUM = '2.8', VERSION = '2026-12-24', // número i data de la versió: es canvien cada cop que es publica
+const NUM = '2.9', VERSION = '2026-12-24', // número i data de la versió: es canvien cada cop que es publica
   REPO = 'https://github.com/utacub/generadorCACE', APP = 'https://utacub.github.io/generadorCACE/', // codi font i adreça de l'app
   TUTORIAL = { ca: 'https://youtu.be/c6hOWEB6I84', es: 'https://youtu.be/23bZJZusnlk' }; // vídeo tutorial, segons l'idioma de l'app
 const verText = () => `${L('Versió', 'Versión')} ${NUM} (${new Date(VERSION + 'T12:00').toLocaleDateString(UI, { dateStyle: 'long' })})`;
